@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Exception;
 
-class VapaaTekstiHakuController extends Controller {
+class VapaatekstihakuController extends Controller {
 
     /*
      * Hakuindeksin (search_index) item_type => domain ja katseluoikeus.

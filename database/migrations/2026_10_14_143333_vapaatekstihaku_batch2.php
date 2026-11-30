@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Vapaa tekstihaku, batch 2: Alue, Arvoalue and Rakennus sync triggers into search_index.
+ * Vapaatekstihaku, batch 2: Alue, Arvoalue and Rakennus sync triggers into search_index.
  * SQL is kept PostgreSQL 10 compatible (EXECUTE PROCEDURE, no generated columns).
  */
 class VapaatekstihakuBatch2 extends Migration

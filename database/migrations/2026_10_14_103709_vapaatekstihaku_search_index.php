@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Vapaa tekstihaku, batch 1: search_index + Kiinteistö and Kohde sync triggers.
+ * Vapaatekstihaku, batch 1: search_index + Kiinteistö and Kohde sync triggers.
  * SQL is kept PostgreSQL 10 compatible (EXECUTE PROCEDURE, no generated columns).
  */
 class VapaatekstihakuSearchIndex extends Migration
