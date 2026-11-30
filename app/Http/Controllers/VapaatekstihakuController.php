@@ -31,14 +31,6 @@ class VapaatekstihakuController extends Controller {
         'ark_tiedosto' => ['domain' => 'ARK', 'permission' => 'arkeologia.ark_tutkimus.katselu'],
     ];
 
-    /*
-     * Käyttöliittymän moduulit => search_index.domain
-     */
-    private const MODUULIT = [
-        'rak' => 'RAK',
-        'ark' => 'ARK',
-    ];
-
     /**
      * Display a listing of the resource.
      *
@@ -53,14 +45,12 @@ class VapaatekstihakuController extends Controller {
             $hakusana = $request->input("hakusana");
             $hakusana = is_string($hakusana) ? trim($hakusana) : "";
 
-            $domains = $this->getDomains($request->input("moduulit"));
-            $allowed_types = $this->getAllowedItemTypes($domains);
+            $allowed_types = $this->getAllowedItemTypes($request->input("tyypit"));
 
             $entities = [];
             $total_count = 0;
 
-            if($hakusana !== "" && count($domains) > 0 && count($allowed_types) > 0) {
-                $domain_placeholders = implode(",", array_fill(0, count($domains), "?"));
+            if($hakusana !== "" && count($allowed_types) > 0) {
                 $type_placeholders = implode(",", array_fill(0, count($allowed_types), "?"));
 
                 $sql = "SELECT source_id AS id, item_type, domain, title, tunnus, kunta,
@@ -68,7 +58,6 @@ class VapaatekstihakuController extends Controller {
                                count(*) OVER () AS total_count
                         FROM search_index, plainto_tsquery('finnish', ?) q
                         WHERE search_vector @@ q
-                          AND domain IN (" . $domain_placeholders . ")
                           AND item_type IN (" . $type_placeholders . ")
                         ORDER BY CASE WHEN (item_type NOT IN ('ark_loyto', 'kuva', 'ark_kuva', 'tiedosto', 'ark_tiedosto')
                                             AND lower(trim(title)) = lower(?))
@@ -81,7 +70,7 @@ class VapaatekstihakuController extends Controller {
                 // tarkka osuma otsikkoon tai omaan tunnukseen nostetaan ensimmäiseksi.
                 // Löydön otsikko on tutkimuksen nimi ja kuvien ja tiedostojen otsikot toistavat usein
                 // emon nimeä, joten niitä ei lasketa. Rakennuksen tunnus on kiinteistön, joten sitä ei lasketa.
-                $bindings = array_merge([$hakusana], $domains, $allowed_types, [$hakusana, $hakusana, $riveja, $rivi]);
+                $bindings = array_merge([$hakusana], $allowed_types, [$hakusana, $hakusana, $riveja, $rivi]);
 
                 foreach(DB::select($sql, $bindings) as $row) {
                     $total_count = (int) $row->total_count;
@@ -110,36 +99,22 @@ class VapaatekstihakuController extends Controller {
     }
 
     /**
-     * Muuttaa moduulit-parametrin (esim. "rak,ark") domain-listaksi.
-     * Tuntemattomat arvot ohitetaan. Oletuksena kaikki moduulit.
+     * Palauttaa tyypit-parametrin (esim. "kiinteisto,ark_kuva") item_typet, joihin käyttäjällä
+     * on katseluoikeus. Tuntemattomat arvot ohitetaan. Oletuksena kaikki tyypit.
      *
      * @return array
      */
-    private function getDomains($moduulit) {
-        if(!is_string($moduulit) || trim($moduulit) === "") {
-            return array_values(self::MODUULIT);
+    private function getAllowedItemTypes($tyypit) {
+        $requested = null;
+        if(is_string($tyypit) && trim($tyypit) !== "") {
+            $requested = array_map(function($tyyppi) {
+                return mb_strtolower(trim($tyyppi));
+            }, explode(",", $tyypit));
         }
 
-        $domains = [];
-        foreach(explode(",", $moduulit) as $moduuli) {
-            $moduuli = mb_strtolower(trim($moduuli));
-            if(isset(self::MODUULIT[$moduuli]) && !in_array(self::MODUULIT[$moduuli], $domains)) {
-                $domains[] = self::MODUULIT[$moduuli];
-            }
-        }
-
-        return $domains;
-    }
-
-    /**
-     * Palauttaa ne item_typet, joihin käyttäjällä on katseluoikeus annetuissa domaineissa.
-     *
-     * @return array
-     */
-    private function getAllowedItemTypes(array $domains) {
         $allowed = [];
         foreach(self::ITEM_TYPES as $item_type => $config) {
-            if(in_array($config['domain'], $domains) && Kayttaja::hasPermission($config['permission'])) {
+            if(($requested === null || in_array($item_type, $requested, true)) && Kayttaja::hasPermission($config['permission'])) {
                 $allowed[] = $item_type;
             }
         }
