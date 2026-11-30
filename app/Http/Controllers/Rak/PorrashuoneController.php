@@ -359,7 +359,7 @@ class PorrashuoneController extends Controller {
 	    					InventointiprojektiKiinteisto::insertInventointitieto($request->inventointiprojekti, $rakennus->kiinteisto_id);
 	    				}
 
-	    				$entity->update();
+	    				$entity->touch();
 
 	    				DB::commit();
     				} catch(Exception $e) {

@@ -337,7 +337,7 @@ class SuunnittelijaController extends Controller {
 	    				$entity->fill($request->all());
 	    				$author_field = Suunnittelija::UPDATED_BY;
 	    				$entity->$author_field = Auth::user()->id;
-	    				$entity->update();
+	    				$entity->touch();
 
 	    				DB::commit();
     				} catch (Exception $e) {
