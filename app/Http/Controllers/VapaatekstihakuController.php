@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Kayttaja;
+use App\Ark\ArkKuva;
+use App\Rak\Kuva;
 use App\Library\String\MipJson;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -37,6 +39,22 @@ class VapaatekstihakuController extends Controller {
     private const JARJESTYS = [
         'nimi'  => 'title',
         'kunta' => 'kunta',
+    ];
+
+    /*
+     * Tunnistekuvat (tunnistekuva_url): RAK-välitaulu ja -sarake, ARK-entiteettityyppi.
+     */
+    private const RAK_TUNNISTEKUVAT = [
+        'kiinteisto' => ['kuva_kiinteisto', 'kiinteisto_id'],
+        'rakennus'   => ['kuva_rakennus', 'rakennus_id'],
+        'alue'       => ['kuva_alue', 'alue_id'],
+        'arvoalue'   => ['kuva_arvoalue', 'arvoalue_id'],
+    ];
+
+    private const ARK_TUNNISTEKUVAT = [
+        'ark_tutkimus' => 14,
+        'ark_kohde'    => 15,
+        'ark_loyto'    => 17,
     ];
 
     /**
@@ -107,6 +125,14 @@ class VapaatekstihakuController extends Controller {
                 }
             }
 
+            if(filter_var($request->tunnistekuva_url, FILTER_VALIDATE_BOOLEAN)) {
+                $urls = $this->getTunnistekuvaUrls($entities);
+                foreach($entities as &$entity) {
+                    $entity['tunnistekuva_url'] = $urls[$entity['item_type']][$entity['id']] ?? null;
+                }
+                unset($entity);
+            }
+
             MipJson::setGeoJsonFeature();
             MipJson::setData($entities, count($entities), $total_count);
             MipJson::addMessage(Lang::get('vapaatekstihaku.found_count', ["count" => $total_count]));
@@ -141,6 +167,49 @@ class VapaatekstihakuController extends Controller {
         }
 
         return $allowed;
+    }
+
+    /**
+     * Sivun rivien MEDIUM-urlit, yksi haku tyyppiä kohden. Kuvariveillä kuva itse.
+     * Tiedostoilla ei urlia.
+     *
+     * @return array [item_type => [id => url]]
+     */
+    private function getTunnistekuvaUrls($entities) {
+        $ids = [];
+        foreach($entities as $entity) {
+            $ids[$entity['item_type']][] = $entity['id'];
+        }
+
+        $urls = [];
+        foreach($ids as $item_type => $type_ids) {
+            if(isset(self::RAK_TUNNISTEKUVAT[$item_type])) {
+                list($linkTable, $fkColumn) = self::RAK_TUNNISTEKUVAT[$item_type];
+                $urls[$item_type] = Kuva::getTunnistekuvaUrls($linkTable, $fkColumn, $type_ids);
+            } else if(isset(self::ARK_TUNNISTEKUVAT[$item_type])) {
+                $urls[$item_type] = ArkKuva::getTunnistekuvaUrls(self::ARK_TUNNISTEKUVAT[$item_type], $type_ids);
+            } else if($item_type === 'kuva') {
+                if(Kayttaja::hasPermission('rakennusinventointi.kuva.katselu')) {
+                    $rows = DB::table('kuva')
+                        ->select('id', 'polku', 'nimi')
+                        ->whereIn('id', $type_ids)
+                        ->whereNull('poistettu')
+                        ->get();
+                    foreach($rows as $row) {
+                        $urls[$item_type][$row->id] = ArkKuva::getMediumImageUrl($row->polku.$row->nimi);
+                    }
+                }
+            } else if($item_type === 'ark_kuva') {
+                $query = ArkKuva::select('ark_kuva.id', 'ark_kuva.polku', 'ark_kuva.tiedostonimi')
+                    ->whereIn('ark_kuva.id', $type_ids);
+                ArkKuva::lisaaKatseluoikeusEhdot($query);
+                foreach($query->get() as $row) {
+                    $urls[$item_type][$row->id] = ArkKuva::getMediumImageUrl($row->polku.$row->tiedostonimi);
+                }
+            }
+        }
+
+        return $urls;
     }
 
     /**
