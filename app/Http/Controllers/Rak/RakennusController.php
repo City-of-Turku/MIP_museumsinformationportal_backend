@@ -686,7 +686,7 @@ class RakennusController extends Controller {
 							$entity->arvotustyyppi_id = null;
 						}
 
-						$entity->save();
+						$entity->touch();
 
 						Kattotyyppi::update_rakennus_kattotyypit($entity->id, $request->input('kattotyypit'));
 						Rakennustyyppi::update_rakennus_rakennustyypit($entity->id, $request->input('rakennustyypit'));

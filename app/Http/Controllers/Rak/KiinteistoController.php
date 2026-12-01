@@ -620,7 +620,7 @@ class KiinteistoController extends Controller {
                         $author_field = Kiinteisto::UPDATED_BY;
                         $entity->$author_field = Auth::user()->id;
 
-                        $entity->save();
+                        $entity->touch();
 
                         Tilatyyppi::update_kiinteisto_historiallinentilatyypit($entity->id, $request->input('historialliset_tilatyypit'));
                         Aluetyyppi::update_kiinteisto_aluetyypit($entity->id, $request->input('aluetyypit'));

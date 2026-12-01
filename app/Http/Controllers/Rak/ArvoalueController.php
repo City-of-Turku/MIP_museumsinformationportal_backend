@@ -597,7 +597,7 @@ class ArvoalueController extends Controller {
 	    				$author_field = Arvoalue::UPDATED_BY;
 	    				$entity->$author_field = Auth::user()->id;
 
-	    				$entity->save();
+	    				$entity->touch();
 
 	    				ArvoalueenKulttuurihistoriallinenArvo::update_arvoalue_kulttuurihistoriallisetarvot($entity->id, $request->input('kulttuurihistoriallisetarvot'));
 	    				ArvoalueSuojelutyyppi::update_arvoalue_suojelutyypit($entity->id, $request->input('suojelutiedot'));
