@@ -62,7 +62,7 @@ Route::group(['middleware' => ['auth.jwt', 'setLocale']], function () {
 	/*
 	 * Vapaatekstihaku
 	 */
-	Route::get("/vapaatekstihaku/",			"VapaaTekstiHakuController@index");
+	Route::get("/vapaatekstihaku/",			"VapaatekstihakuController@index");
 
 	/*
 	 * Userguide

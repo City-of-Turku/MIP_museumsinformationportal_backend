@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Vapaa tekstihaku, batch 4: RAK and ARK images and files (kuva, ark_kuva, tiedosto, ark_tiedosto)
+ * Vapaatekstihaku, batch 4: RAK and ARK images and files (kuva, ark_kuva, tiedosto, ark_tiedosto)
  * into search_index. One sync trigger per table, no link or parent triggers: every live row is indexed.
  * Same SQL style as batches 1–3 (EXECUTE PROCEDURE, no generated columns).
  */
