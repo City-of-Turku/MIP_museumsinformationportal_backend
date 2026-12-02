@@ -364,7 +364,8 @@ class TutkimusController extends Controller
                     'tarkastus.tarkastaja',
                     'inventointiKohteet.sijainnit',
                     'inventointiKohteet.laji',
-                    'inventointiKohteet.tyypit.tyyppi'
+                    'inventointiKohteet.tyypit.tyyppi',
+                    'inventointiKohteet.kunnatkylat.kunta'
                 ))->first();
 
                 if(!$tutkimus) {
