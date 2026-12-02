@@ -412,6 +412,7 @@ class ArkKuvaController extends Controller {
                     'kuvaloydot.loyto',
                     'kuvanaytteet.nayte',
                     'kuvakohteet.kohde.kunnatkylat.kunta',
+                    'tutkimukset',
                     'kuvatutkimusalueet.tutkimusalue' => function($query) {
                         $query->select('id', 'nimi', 'ark_tutkimus_id');
                     }
