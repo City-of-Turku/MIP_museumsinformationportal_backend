@@ -101,7 +101,7 @@ class ArkKuvaController extends Controller {
                     'kuvayksikot.yksikko',
                     'kuvaloydot.loyto',
                     'kuvanaytteet.nayte',
-                    'kuvakohteet.kohde',
+                    'kuvakohteet.kohde.kunnatkylat.kunta',
                     'kuvatutkimusalueet.tutkimusalue' => function($query) {
                         $query->select('id', 'nimi', 'ark_tutkimus_id');
                     },
@@ -411,7 +411,8 @@ class ArkKuvaController extends Controller {
                     'kuvayksikot.yksikko',
                     'kuvaloydot.loyto',
                     'kuvanaytteet.nayte',
-                    'kuvakohteet.kohde',
+                    'kuvakohteet.kohde.kunnatkylat.kunta',
+                    'tutkimukset',
                     'kuvatutkimusalueet.tutkimusalue' => function($query) {
                         $query->select('id', 'nimi', 'ark_tutkimus_id');
                     }
