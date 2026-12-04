@@ -1237,6 +1237,11 @@ class LoytoController extends Controller
 
             $loyto->save();
 
+            //Poistetaan linkitykset
+            foreach(['ark_kuva_loyto', 'ark_kartta_loyto', 'ark_tiedosto_loyto', 'ark_rontgenkuva_loyto', 'ark_kons_loyto'] as $taulu) {
+                DB::table($taulu)->where('ark_loyto_id', $loyto->id)->delete();
+            }
+
             DB::commit();
 
             MipJson::addMessage(Lang::get('loyto.delete_success'));

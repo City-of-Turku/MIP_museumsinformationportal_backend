@@ -646,32 +646,50 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 				}
 			} else if($entity == 'ark_yksikko') {
 				$yksikko = TutkimusalueYksikko::getSingle($id)->first();
-				$tutkimusalue = $yksikko->tutkimusalue()->first();
+				$tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
+				if(!$tutkimusalue) {
+					return self::noPermissions();
+				}
 				$tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 				$permissions = self::getArkTutkimusPermissions($tutkimus);
 			} else if($entity == 'ark_loyto') {
 				$loyto = Loyto::getSingle($id)->first();
+				if(!$loyto) {
+					return self::noPermissions();
+				}
 				if($loyto['ark_tutkimusalue_id']) { //CASE irtolöytö
 				    $tutkimusalue = Tutkimusalue::getSingle($loyto['ark_tutkimusalue_id'])->first();
 				} else {
 				    $yksikko = TutkimusalueYksikko::getSingle($loyto['ark_tutkimusalue_yksikko_id'])->first();
-				    $tutkimusalue = $yksikko->tutkimusalue()->first();
+				    $tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
+				}
+				if(!$tutkimusalue) {
+					return self::noPermissions();
 				}
 				$tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 				$permissions = self::getArkTutkimusPermissions($tutkimus);
 			} else if($entity == 'ark_nayte') {
 			    $nayte = Nayte::getSingle($id)->first();
+			    if(!$nayte) {
+			        return self::noPermissions();
+			    }
 			    if($nayte['ark_tutkimusalue_id']) { //CASE irtolöytö
 			        $tutkimusalue = Tutkimusalue::getSingle($nayte['ark_tutkimusalue_id'])->first();
 			    } else {
 			        $yksikko = TutkimusalueYksikko::getSingle($nayte['ark_tutkimusalue_yksikko_id'])->first();
-			        $tutkimusalue = $yksikko->tutkimusalue()->first();
+			        $tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
+			    }
+			    if(!$tutkimusalue) {
+			        return self::noPermissions();
 			    }
 			    $tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 			    $permissions = self::getArkTutkimusPermissions($tutkimus);
 			}
 			else if($entity == 'ark_tutkimusalue') {
 				$tutkimusalue = Tutkimusalue::getSingle($id)->first();
+				if(!$tutkimusalue) {
+					return self::noPermissions();
+				}
 				$tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 				$permissions = self::getArkTutkimusPermissions($tutkimus);
 			} else if($entity == 'ark_kuva') {
@@ -708,6 +726,9 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 			    //Tarkistetaan mihin tiedosto liittyy
 			    //Toimenpiteelle ja käsittelylle annetaan oikeudet roolin mukaan
 					$tiedosto = ArkTiedosto::getSingle($id)->with(array('loyto', 'nayte', 'tiedostotutkimus', 'toimenpide', 'kasittely'))->first();
+					if(!$tiedosto) {
+						return self::noPermissions();
+					}
 			    //Löytö
 			    $tiedostoloyto = $tiedosto->loyto;
 			    if($tiedostoloyto){
@@ -753,6 +774,9 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 					//Haetaan mihin tiedosto liittyy
 					//Tällä hetkellä voi olla ark_rontgenkuva, mutta tulevaisuudessa myös ark_loyto, ark_nayte, ark_tutkimus, ark_kohde
 					$rontgenkuva = ArkTiedosto::joinrontgenkuva($id)->first();
+					if(!$rontgenkuva) {
+						return self::noPermissions();
+					}
 					$loyto = Rontgenkuva::joinloyto($rontgenkuva->id)->first();
 					$nayte = null;
 					$yksikko = null;
@@ -762,7 +786,7 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 									$tutkimusalue = Tutkimusalue::getSingle($loyto['ark_tutkimusalue_id'])->first();
 							} else {
 									$yksikko = TutkimusalueYksikko::getSingle($loyto['ark_tutkimusalue_yksikko_id'])->first();
-									$tutkimusalue = $yksikko->tutkimusalue()->first();
+									$tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
 							}
 					} else {//näyte
 							$nayte = Rontgenkuva::joinnayte($id)->first();
@@ -770,8 +794,11 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 									$tutkimusalue = Tutkimusalue::getSingle($nayte['ark_tutkimusalue_id'])->first();
 							} else {
 									$yksikko = TutkimusalueYksikko::getSingle($nayte['ark_tutkimusalue_yksikko_id'])->first();
-									$tutkimusalue = $yksikko->tutkimusalue()->first();
+									$tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
 							}
+					}
+					if(!$tutkimusalue) {
+						return self::noPermissions();
 					}
 					$tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 					$permissions = self::getArkTutkimusPermissions($tutkimus);
@@ -790,22 +817,34 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 	private static function getTutkimusByType($tyyppi, $id){
 	    if($tyyppi == 'loyto'){
 	        $loyto = Loyto::getSingle($id)->first();
+	        if(!$loyto) {
+	            return null;
+	        }
 	        if($loyto['ark_tutkimusalue_id']) { //CASE irtolöytö
 	            $tutkimusalue = Tutkimusalue::getSingle($loyto['ark_tutkimusalue_id'])->first();
 	        } else {
 	            $yksikko = TutkimusalueYksikko::getSingle($loyto['ark_tutkimusalue_yksikko_id'])->first();
-	            $tutkimusalue = $yksikko->tutkimusalue()->first();
+	            $tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
+	        }
+	        if(!$tutkimusalue) {
+	            return null;
 	        }
 	        $tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 	        return $tutkimus;
 	    }
 	    else if($tyyppi == 'nayte'){
 	        $nayte = Nayte::getSingle($id)->first();
+	        if(!$nayte) {
+	            return null;
+	        }
 	        if($nayte['ark_tutkimusalue_id']) {
 	            $tutkimusalue = Tutkimusalue::getSingle($nayte['ark_tutkimusalue_id'])->first();
 	        } else {
 	            $yksikko = TutkimusalueYksikko::getSingle($nayte['ark_tutkimusalue_yksikko_id'])->first();
-	            $tutkimusalue = $yksikko->tutkimusalue()->first();
+	            $tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
+	        }
+	        if(!$tutkimusalue) {
+	            return null;
 	        }
 	        $tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 	        return $tutkimus;

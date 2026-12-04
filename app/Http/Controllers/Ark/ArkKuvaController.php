@@ -1073,15 +1073,21 @@ class ArkKuvaController extends Controller {
     private function muodostaLinkit($entity) {
         $tmpLoydot = [];
         foreach($entity->kuvaloydot as $kl) {
-            array_push($tmpLoydot, $kl->loyto);
+            if($kl->loyto) {
+                array_push($tmpLoydot, $kl->loyto);
+            }
         }
         $tmpNaytteet = [];
         foreach($entity->kuvanaytteet as $kn) {
-            array_push($tmpNaytteet, $kn->nayte);
+            if($kn->nayte) {
+                array_push($tmpNaytteet, $kn->nayte);
+            }
         }
         $tmpYksikot = [];
         foreach($entity->kuvayksikot as $ky) {
-            array_push($tmpYksikot, $ky->yksikko);
+            if($ky->yksikko) {
+                array_push($tmpYksikot, $ky->yksikko);
+            }
         }
         $tmpKohteet = [];
         foreach($entity->kuvakohteet as $kk) {

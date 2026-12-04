@@ -137,15 +137,21 @@ class ArkTiedostoController extends Controller {
 				//Fiksataan myös löydöt ja yksiköt
 				$tmpLoydot = [];
 				foreach($entity->tiedostoloydot as $kl) {
-				    array_push($tmpLoydot, $kl->loyto);
+				    if($kl->loyto) {
+				        array_push($tmpLoydot, $kl->loyto);
+				    }
 				}
 				$tmpNaytteet = [];
 				foreach($entity->tiedostonaytteet as $kn) {
-				    array_push($tmpNaytteet, $kn->nayte);
+				    if($kn->nayte) {
+				        array_push($tmpNaytteet, $kn->nayte);
+				    }
 				}
 				$tmpYksikot = [];
 				foreach($entity->tiedostoyksikot as $ky) {
-				    array_push($tmpYksikot, $ky->yksikko);
+				    if($ky->yksikko) {
+				        array_push($tmpYksikot, $ky->yksikko);
+				    }
 				}
 
 				if($entity->tiedostotutkimus) {
@@ -753,15 +759,21 @@ class ArkTiedostoController extends Controller {
 					// Linkitykset samassa muodossa kuin listauksessa (index)
 					$tmpLoydot = [];
 					foreach($entity->tiedostoloydot as $kl) {
-					    array_push($tmpLoydot, $kl->loyto);
+					    if($kl->loyto) {
+					        array_push($tmpLoydot, $kl->loyto);
+					    }
 					}
 					$tmpNaytteet = [];
 					foreach($entity->tiedostonaytteet as $kn) {
-					    array_push($tmpNaytteet, $kn->nayte);
+					    if($kn->nayte) {
+					        array_push($tmpNaytteet, $kn->nayte);
+					    }
 					}
 					$tmpYksikot = [];
 					foreach($entity->tiedostoyksikot as $ky) {
-					    array_push($tmpYksikot, $ky->yksikko);
+					    if($ky->yksikko) {
+					        array_push($tmpYksikot, $ky->yksikko);
+					    }
 					}
 
 					if($entity->tiedostotutkimus) {
