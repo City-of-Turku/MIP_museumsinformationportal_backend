@@ -709,16 +709,22 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
     			        $tutkimusalue = Tutkimusalue::getSingle($loyto['ark_tutkimusalue_id'])->first();
     			    } else {
     			        $yksikko = TutkimusalueYksikko::getSingle($loyto['ark_tutkimusalue_yksikko_id'])->first();
-    			        $tutkimusalue = $yksikko->tutkimusalue()->first();
+    			        $tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
     			    }
 			    } else {//näyte
 			        $nayte = Rontgenkuva::joinnayte($id)->first();
+			        if(!$nayte) {
+			            return self::noPermissions();
+			        }
 			        if($nayte['ark_tutkimusalue_id']) { //CASE irtolöytö
 			            $tutkimusalue = Tutkimusalue::getSingle($nayte['ark_tutkimusalue_id'])->first();
 			        } else {
 			            $yksikko = TutkimusalueYksikko::getSingle($nayte['ark_tutkimusalue_yksikko_id'])->first();
-			            $tutkimusalue = $yksikko->tutkimusalue()->first();
+			            $tutkimusalue = $yksikko ? $yksikko->tutkimusalue()->first() : null;
 			        }
+			    }
+			    if(!$tutkimusalue) {
+			        return self::noPermissions();
 			    }
 			    $tutkimus = self::getArkTutkimus($tutkimusalue->ark_tutkimus_id);
 			    $permissions = self::getArkTutkimusPermissions($tutkimus);
