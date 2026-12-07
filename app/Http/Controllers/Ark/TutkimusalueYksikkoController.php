@@ -560,6 +560,11 @@ class TutkimusalueYksikkoController extends Controller
 
             $yksikko->save();
 
+            //Poistetaan linkitykset
+            foreach(['ark_kuva_yksikko', 'ark_kartta_yksikko', 'ark_tiedosto_yksikko'] as $taulu) {
+                DB::table($taulu)->where('ark_yksikko_id', $yksikko->id)->delete();
+            }
+
             DB::commit();
 
             MipJson::addMessage(Lang::get('tutkimus.delete_success'));
