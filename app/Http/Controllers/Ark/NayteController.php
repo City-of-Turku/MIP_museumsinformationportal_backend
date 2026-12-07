@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Library\String\MipJson;
 use App\Utils;
 use App\Kayttaja;
+use App\Ark\ArkKuva;
 use App\Ark\Nayte;
 use App\Ark\Naytekoodi;
 use App\Ark\NayteTapahtuma;
@@ -59,7 +60,6 @@ class NayteController extends Controller
                 'luoja',
                 'muokkaaja',
                 'tutkimusalue.tutkimus', //IRTOLÖYTÖ
-                'sailytystila'
             ));
 
             // Luettelointinumeron uniikki-tarkistus
@@ -166,6 +166,11 @@ class NayteController extends Controller
                 $naytteet->withTilapainenSijainti($request->tilapainen_sijainti);
             }
 
+            // Kuva: 1 = kyllä, 2 = ei, 3 = kaikki.
+            if($request->kuva) {
+                $naytteet->withKuva($request->kuva);
+            }
+
             // Rivien määrän laskenta
             $total_rows = Utils::getCount($naytteet);
 
@@ -181,8 +186,17 @@ class NayteController extends Controller
             // suorita query
             $naytteet = $naytteet->get();
 
+            // Kuvagalleria: tunnistekuvan url vain pyydettäessä.
+            $tunnistekuvaUrlit = null;
+            if(filter_var($request->tunnistekuva_url, FILTER_VALIDATE_BOOLEAN)) {
+                $tunnistekuvaUrlit = ArkKuva::getTunnistekuvaUrls(18, $naytteet->pluck('id')->all());
+            }
+
             MipJson::initGeoJsonFeatureCollection(count($naytteet), $total_rows);
             foreach ($naytteet as $nayte) {
+                if(!is_null($tunnistekuvaUrlit)) {
+                    $nayte->tunnistekuva_url = $tunnistekuvaUrlit[$nayte->id] ?? null;
+                }
                 // näytteen lisäys feature listaan
                 MipJson::addGeoJsonFeatureCollectionFeaturePoint(null, $nayte);
             }
@@ -241,9 +255,7 @@ class NayteController extends Controller
                 'luoja',
                 'tapahtumat.tapahtumaTyyppi',
                 'tapahtumat.luoja',
-                'tapahtumat.sailytystila',
                 'tutkimusalue.tutkimus.nayteKokoelmalaji', //IRTOLÖYTÖ
-                'sailytystila'
                  ))->first();
 
             if(!$nayte) {
@@ -252,6 +264,9 @@ class NayteController extends Controller
                 MipJson::addMessage(Lang::get('nayte.search_not_found'));
                 return MipJson::getJson();
             }
+
+            // Palautetaan vain voimassa oleva tunnistekuva
+            $nayte->tunnistekuva_kuva_id = ArkKuva::tunnistekuvaId(18, $nayte->id);
 
             // Muodostetaan propparit
             $properties = clone($nayte);
@@ -449,9 +464,7 @@ class NayteController extends Controller
                 'luoja',
                 'tapahtumat.tapahtumaTyyppi',
                 'tapahtumat.luoja',
-                'tapahtumat.sailytystila',
                 'tutkimusalue.tutkimus.nayteKokoelmalaji', //IRTOLÖYTÖ
-                'sailytystila'
                     ))->first();
 
             MipJson::addMessage(Lang::get('nayte.save_success'));
@@ -548,7 +561,6 @@ class NayteController extends Controller
                         $nayte->ark_naytetyyppi_id = $request->input('properties.naytetyyppi.id');
                         $nayte->ark_talteenottotapa_id = $request->input('properties.talteenottotapa.id');
                         $nayte->ark_nayte_tila_id = $request->input('properties.tila.id');
-                        $nayte->vakituinen_sailytystila_id = $request->input('properties.sailytystila.id');
 
                         $author_field = Nayte::UPDATED_BY;
                         $nayte->$author_field = Auth::user()->id;
@@ -590,12 +602,10 @@ class NayteController extends Controller
                         'tila',
                         'tapahtumat.tapahtumaTyyppi',
                         'tapahtumat.luoja',
-                        'tapahtumat.sailytystila',
                         'tekija',
                         'luoja',
                         'muokkaaja',
                         'tutkimusalue.tutkimus.nayteKokoelmalaji', //IRTOLÖYTÖ
-                        'sailytystila'
                             ))->first();
 
                     // Deserialisoidaan JSON string kannasta
@@ -682,8 +692,8 @@ class NayteController extends Controller
                     if($request->input('properties.tilapainen_sijainti')) {
                         $nayte->tilapainen_sijainti = $request->input('properties.tilapainen_sijainti');
                     }
-                    if($request->input('properties.sailytystila.id')) {
-                        $nayte->vakituinen_sailytystila_id = $request->input('properties.sailytystila.id');
+                    if($request->input('properties.vakituinen_sailytystila')) {
+                        $nayte->vakituinen_sailytystila = $request->input('properties.vakituinen_sailytystila');
                     }
                     if($request->input('properties.vakituinen_hyllypaikka')) {
                         $nayte->vakituinen_hyllypaikka = $request->input('properties.vakituinen_hyllypaikka');
@@ -798,7 +808,7 @@ class NayteController extends Controller
 
         //Tallennetaan Kokoelmassa -tapahtumalle
         if($uusiTapahtuma->ark_nayte_tapahtuma_id == 6) {
-            $uusiTapahtuma->vakituinen_sailytystila_id = $request->input('properties.sailytystila.id');
+            $uusiTapahtuma->vakituinen_sailytystila = $request->input('properties.vakituinen_sailytystila');
             $uusiTapahtuma->vakituinen_hyllypaikka = $request->input('properties.vakituinen_hyllypaikka');
         }
 
@@ -837,9 +847,7 @@ class NayteController extends Controller
               'luoja',
               'tapahtumat.tapahtumaTyyppi',
               'tapahtumat.luoja',
-              'tapahtumat.sailytystila',
               'tutkimusalue.tutkimus.nayteKokoelmalaji', //IRTOLÖYTÖ
-              'sailytystila'
                ))->first();
           if(!$nayte) {
               MipJson::setGeoJsonFeature();

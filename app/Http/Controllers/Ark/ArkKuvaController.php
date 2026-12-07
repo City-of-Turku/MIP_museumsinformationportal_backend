@@ -101,7 +101,7 @@ class ArkKuvaController extends Controller {
                     'kuvayksikot.yksikko',
                     'kuvaloydot.loyto',
                     'kuvanaytteet.nayte',
-                    'kuvakohteet.kohde',
+                    'kuvakohteet.kohde.kunnatkylat.kunta',
                     'kuvatutkimusalueet.tutkimusalue' => function($query) {
                         $query->select('id', 'nimi', 'ark_tutkimus_id');
                     },
@@ -150,6 +150,15 @@ class ArkKuvaController extends Controller {
             if($request->input("otsikko")) {
                 $entities->withOtsikko($request->input("otsikko"));
             }
+            if($request->input("kuvaus")) {
+                $entities->withKuvaus($request->input("kuvaus"));
+            }
+            if($request->input("lisatiedot")) {
+                $entities->withLisatiedot($request->input("lisatiedot"));
+            }
+            if($request->input("kuvaaja")) {
+                $entities->withKuvaaja($request->input("kuvaaja"));
+            }
             if($request->input("ark_rontgenkuva_id") && $request->input("ark_rontgenkuva_id") !== 'null') {
                 $entities->withRontgenKuva($request->input("ark_rontgenkuva_id"));
             }
@@ -166,6 +175,8 @@ class ArkKuvaController extends Controller {
                 MipJson::addMessage(Lang::get('kuva.search_not_found'));
                 return MipJson::getJson();
             }
+
+            $this->asetaTunnistekuvaKentta($entities, $request);
 
             if($request->input("searchPage") != 'true') {
                 // Luetteloitujen ja luetteloimattomien suodatus
@@ -194,8 +205,8 @@ class ArkKuvaController extends Controller {
                     if(!$request->input("kuvatyyppi")) {
                     array_push($returnEntities, $entity);
                 }
-                    else{ //Palautetaan kuvat näkymän perusteella löytö/konservointi, paitsi tunnistekuva näytetään aina
-                        $loydonkuva = (($entity->kuvatyyppi && $entity->kuvatyyppi->kuva_tyyppi == $request->input("kuvatyyppi")) || $entity->tunnistekuva == true);
+                    else{ //Palautetaan kuvat näkymän perusteella löytö/konservointi, paitsi tunnistekuva näytetään aina löydön kuvissa (tyyppi 1)
+                        $loydonkuva = (($entity->kuvatyyppi && $entity->kuvatyyppi->kuva_tyyppi == $request->input("kuvatyyppi")) || ($entity->tunnistekuva == true && $request->input("kuvatyyppi") == 1));
                         if ($loydonkuva){
                             array_push($returnEntities, $entity);
                         }
@@ -213,40 +224,7 @@ class ArkKuvaController extends Controller {
                 $entity->url_medium = $images->medium;
                 $entity->url_large = $images->large;
 
-                //Fiksataan myös löydöt ja yksiköt
-                $tmpLoydot = [];
-                foreach($entity->kuvaloydot as $kl) {
-                    array_push($tmpLoydot, $kl->loyto);
-                }
-                $tmpNaytteet = [];
-                foreach($entity->kuvanaytteet as $kn) {
-                    array_push($tmpNaytteet, $kn->nayte);
-                }
-                $tmpYksikot = [];
-                foreach($entity->kuvayksikot as $ky) {
-                    array_push($tmpYksikot, $ky->yksikko);
-                }
-                $tmpKohteet = [];
-                foreach($entity->kuvakohteet as $kk) {
-                    array_push($tmpKohteet, $kk->kohde);
-                }
-                $tmpTutkimusalueet = [];
-                foreach($entity->kuvatutkimusalueet as $kt) {
-                    // Poistetun tutkimusalueen linkki jää kantaan, mutta relaatio palauttaa null
-                    if($kt->tutkimusalue) {
-                        array_push($tmpTutkimusalueet, $kt->tutkimusalue);
-                    }
-                }
-                $entity->loydot = $tmpLoydot;
-                $entity->naytteet = $tmpNaytteet;
-                $entity->yksikot = $tmpYksikot;
-                $entity->kohteet = $tmpKohteet;
-                $entity->tutkimusalueet = $tmpTutkimusalueet;
-                unset($entity->kuvaloydot);
-                unset($entity->kuvanaytteet);
-                unset($entity->kuvayksikot);
-                unset($entity->kuvakohteet);
-                unset($entity->kuvatutkimusalueet);
+                $this->muodostaLinkit($entity);
 
                 // Deserialisoidaan JSON string kannasta
                 $entity->migraatiodata = json_decode($entity->migraatiodata, true);
@@ -382,12 +360,7 @@ class ArkKuvaController extends Controller {
             //Linkataan itemiin josta kuva lisättiin
             $this->linkToItem($entity, $request);
 
-            //Kohteella voi olla vain yksi tunnistekuva kerrallaan, nollataan muut.
-            //Lomakkeelta tuleva arvo on merkkijono, joten tyhjä/false ei kelpaa sellaisenaan ehdoksi.
-            $onTunnistekuva = filter_var($entity->tunnistekuva, FILTER_VALIDATE_BOOLEAN);
-            if($onTunnistekuva && $request->get('entiteetti_tyyppi') == 15 && $request->get('entiteetti_id')) {
-                ArkKuva::updateKohdeTunnistekuva($request->get('entiteetti_id'), $entity->id);
-            }
+            $this->paivitaTunnistekuva($entity->id, $request);
 
             MipJson::setGeoJsonFeature();
             MipJson::addMessage(Lang::get('kuva.save_success'));
@@ -413,7 +386,7 @@ class ArkKuvaController extends Controller {
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show($id) {
+    public function show(Request $request, $id) {
 
         /*
          * Role check
@@ -431,7 +404,19 @@ class ArkKuvaController extends Controller {
             return MipJson::getJson();
         }
         try {
-            $entity = ArkKuva::getSingle($id)->with('luoja')->with('muokkaaja')->first();
+            $entity = ArkKuva::getSingle($id)->with(
+                array('luoja',
+                    'muokkaaja',
+                    'asiasanat',
+                    'kuvayksikot.yksikko',
+                    'kuvaloydot.loyto',
+                    'kuvanaytteet.nayte',
+                    'kuvakohteet.kohde.kunnatkylat.kunta',
+                    'tutkimukset',
+                    'kuvatutkimusalueet.tutkimusalue' => function($query) {
+                        $query->select('id', 'nimi', 'ark_tutkimus_id');
+                    }
+                ))->first();
             if(!$entity) {
                 MipJson::setGeoJsonFeature();
                 MipJson::setResponseStatus(Response::HTTP_NOT_FOUND);
@@ -440,7 +425,6 @@ class ArkKuvaController extends Controller {
                 return MipJson::getJson();
             }
 
-            $entity->first();
             $images = ArkKuva::getImageUrls($entity->polku.$entity->tiedostonimi);
 
             $entity->url = $images->original;
@@ -448,6 +432,14 @@ class ArkKuvaController extends Controller {
             $entity->url_small = $images->small;
             $entity->url_medium = $images->medium;
             $entity->url_large = $images->large;
+
+            $this->muodostaLinkit($entity);
+
+            // Ikkunan entiteetin mukaan, kuten kuvalistassa. Ilman entiteettiä vanha ark_kuva.tunnistekuva.
+            $ikkuna = $this->ikkunanEntiteetti($request);
+            if($ikkuna) {
+                $entity->tunnistekuva = ArkKuva::tunnistekuvaId($ikkuna[0], $ikkuna[1]) == $entity->id;
+            }
 
             MipJson::setGeoJsonFeature(null, $entity);
             MipJson::addMessage(Lang::get('kuva.search_success'));
@@ -567,18 +559,6 @@ class ArkKuvaController extends Controller {
                 }
             }
 
-            if($entity->tunnistekuva) {
-                if($request->loydot && $request->loydot[0]['id']) {
-                    ArkKuva::updateLoytoTunnistekuva($request->loydot[0]['id'], $entity->id);
-                }
-                if($request->yksikot && $request->yksikot[0]['id']) {
-                    ArkKuva::updateYksikkoTunnistekuva($request->yksikot[0]['id'], $entity->id);
-                }
-                if($request->kohteet && $request->kohteet[0]['id']) {
-                    ArkKuva::updateKohdeTunnistekuva($request->kohteet[0]['id'], $entity->id);
-                }
-            }
-
             $author_field = ArkKuva::UPDATED_BY;
             $when_field = ArkKuva::UPDATED_AT;
             $entity->$author_field = Auth::user()->id;
@@ -596,6 +576,8 @@ class ArkKuvaController extends Controller {
             ArkKuva::linkita_yksikot($entity->id, $request->yksikot);
             ArkKuva::linkita_kohteet($entity->id, $request->kohteet);
             ArkKuva::linkita_tutkimusalueet($entity->id, $request->tutkimusalueet);
+
+            $this->paivitaTunnistekuva($entity->id, $request);
 
             MipJson::setGeoJsonFeature();
             MipJson::addMessage(Lang::get('kuva.save_success'));
@@ -675,6 +657,8 @@ class ArkKuvaController extends Controller {
              ArkKuva::linkita_yksikot($entity->id, []);
              ArkKuva::linkita_kohteet($entity->id, []);
              ArkKuva::linkita_tutkimusalueet($entity->id, []);
+
+             ArkKuva::poistaTunnistekuvaOsoittimet($entity->id);
 
              // Poistetaan mahdollinen kohde, tutkimus tai tutkimusalue kuva.
              // Poisto tehdään näin koska yhdistelmä PK tyylin modelissa ei tunnu laravel toimivan, kuten normi Id PK mallissa.
@@ -1081,6 +1065,121 @@ class ArkKuvaController extends Controller {
         }
         $img_tiny = ArkKuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_tiny'))[0]));
         $img_tiny->save($file_path.$file_name."_TINY.".$thumb_extension);
+    }
+
+    /*
+     * Fiksataan löydöt, näytteet, yksiköt, kohteet ja tutkimusalueet suoriksi listoiksi
+     */
+    private function muodostaLinkit($entity) {
+        $tmpLoydot = [];
+        foreach($entity->kuvaloydot as $kl) {
+            if($kl->loyto) {
+                array_push($tmpLoydot, $kl->loyto);
+            }
+        }
+        $tmpNaytteet = [];
+        foreach($entity->kuvanaytteet as $kn) {
+            if($kn->nayte) {
+                array_push($tmpNaytteet, $kn->nayte);
+            }
+        }
+        $tmpYksikot = [];
+        foreach($entity->kuvayksikot as $ky) {
+            if($ky->yksikko) {
+                array_push($tmpYksikot, $ky->yksikko);
+            }
+        }
+        $tmpKohteet = [];
+        foreach($entity->kuvakohteet as $kk) {
+            // Poistetun kohteen linkki jää kantaan, mutta relaatio palauttaa null
+            if($kk->kohde) {
+                array_push($tmpKohteet, $kk->kohde);
+            }
+        }
+        $tmpTutkimusalueet = [];
+        foreach($entity->kuvatutkimusalueet as $kt) {
+            // Poistetun tutkimusalueen linkki jää kantaan, mutta relaatio palauttaa null
+            if($kt->tutkimusalue) {
+                array_push($tmpTutkimusalueet, $kt->tutkimusalue);
+            }
+        }
+        $entity->loydot = $tmpLoydot;
+        $entity->naytteet = $tmpNaytteet;
+        $entity->yksikot = $tmpYksikot;
+        $entity->kohteet = $tmpKohteet;
+        $entity->tutkimusalueet = $tmpTutkimusalueet;
+        unset($entity->kuvaloydot);
+        unset($entity->kuvanaytteet);
+        unset($entity->kuvayksikot);
+        unset($entity->kuvakohteet);
+        unset($entity->kuvatutkimusalueet);
+    }
+
+    /*
+     * Asettaa ikkunan entiteetin (entiteetti_tyyppi, entiteetti_id) tunnistekuvan. Ilman entiteettiä tunnistekuva ohitetaan.
+     * true asettaa osoittimen tähän kuvaan, false poistaa sen vain jos se osoittaa tähän kuvaan.
+     */
+    private function paivitaTunnistekuva($kuvaId, $request) {
+        $ikkuna = $this->ikkunanEntiteetti($request);
+        if(!$ikkuna || !$request->has('tunnistekuva')) {
+            return;
+        }
+
+        // POST-lomakkeelta arvo tulee merkkijonona
+        $onTunnistekuva = filter_var($request->input('tunnistekuva'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if(is_null($onTunnistekuva)) {
+            return;
+        }
+
+        ArkKuva::asetaTunnistekuva($kuvaId, $ikkuna[0], $ikkuna[1], $onTunnistekuva);
+    }
+
+    /*
+     * Ikkunan entiteetti [entiteetti_tyyppi, entiteetti_id], jos se on tunnistekuvallinen. Muuten null.
+     */
+    private function ikkunanEntiteetti($request) {
+        $tyyppi = filter_var($request->input('entiteetti_tyyppi'), FILTER_VALIDATE_INT);
+        $entiteettiId = filter_var($request->input('entiteetti_id'), FILTER_VALIDATE_INT);
+
+        if($tyyppi === false || $entiteettiId === false || !array_key_exists($tyyppi, ArkKuva::TUNNISTEKUVA_ENTITEETIT)) {
+            return null;
+        }
+        return [$tyyppi, $entiteettiId];
+    }
+
+    /*
+     * Kuvan tunnistekuva-kenttä lasketaan ikkunan entiteetin osoittimesta. Haussa kentällä ei ole yhtä merkitystä, joten false.
+     * Tutkimusalueen, röntgenkuvan ja kuntoraportin ikkunoissa jää vanha ark_kuva.tunnistekuva.
+     */
+    private function asetaTunnistekuvaKentta($entities, $request) {
+        $annettu = function($kentta) use ($request) {
+            return $request->input($kentta) && $request->input($kentta) !== 'null';
+        };
+
+        if($request->input("searchPage") == 'true') {
+            $tunnistekuvaId = null;
+        } else if($annettu('ark_loyto_id')) {
+            $tunnistekuvaId = ArkKuva::tunnistekuvaId(17, $request->input('ark_loyto_id'));
+        } else if($annettu('ark_nayte_id')) {
+            $tunnistekuvaId = ArkKuva::tunnistekuvaId(18, $request->input('ark_nayte_id'));
+        } else if($annettu('ark_yksikko_id')) {
+            $tunnistekuvaId = ArkKuva::tunnistekuvaId(13, $request->input('ark_yksikko_id'));
+        } else if($request->input('yksikkotunnus')) {
+            // Tunnuksella voi osua useaan yksikköön
+            $tunnistekuvaId = null;
+        } else if($annettu('ark_tutkimusalue_id') || $annettu('ark_rontgenkuva_id') || $annettu('ark_kuntoraportti_id')) {
+            return;
+        } else if($annettu('ark_kohde_id')) {
+            $tunnistekuvaId = ArkKuva::tunnistekuvaId(15, $request->input('ark_kohde_id'));
+        } else if($annettu('ark_tutkimus_id')) {
+            $tunnistekuvaId = ArkKuva::tunnistekuvaId(14, $request->input('ark_tutkimus_id'));
+        } else {
+            return;
+        }
+
+        foreach($entities as $entity) {
+            $entity->tunnistekuva = !is_null($tunnistekuvaId) && $entity->id == $tunnistekuvaId;
+        }
     }
 
     /*

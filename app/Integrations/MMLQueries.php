@@ -589,7 +589,7 @@ private static function parseRakennusTiedot($rawXmlString) {
 		return self::parseOsoiteTiedot($res->getBody());
 	}
 
-	private static function parseNimistoTiedot($rawXmlString) {
+	private static function parseNimistoTiedot($rawXmlString, $kunnat) {
 		$xml_string = str_replace(array("gml:","wfs:", "pnr:"), "", $rawXmlString);
 
 		$data = new \SimpleXmlElement($xml_string);
@@ -597,8 +597,7 @@ private static function parseRakennusTiedot($rawXmlString) {
 		$data_array = array();
 		if($data->featureMember) {
 
-			$kunnatXml = MMLNimiMapper::getCodingsXml(config('app.mml_municipality_codes'));
-			$paikkatyypitXml = MMLNimiMapper::getCodingsXml(config('app.mml_placetype_codes'));
+			$paikkatyypit = NimistoKoodistot::paikkatyypit();
 			/*
 			 * TODO:
 			 * Lisää paikan tyyppi mukaan palautusarvoihin. Vaatii arvon muuttamisen stringiksi, esim:
@@ -612,8 +611,8 @@ private static function parseRakennusTiedot($rawXmlString) {
 
 				$result['nimi'] = "";
 				//Map kunta etc
-				$result['kunta'] = MMLNimiMapper::mapKuntaValue($paikka->Place->municipality, $kunnatXml);
-				$result['paikkatyyppi'] = MMLNimiMapper::mapPaikkatyyppiValue($paikka->Place->placeType, $paikkatyypitXml);
+				$result['kunta'] = MMLNimiMapper::mapKuntaValue($paikka->Place->municipality, $kunnat);
+				$result['paikkatyyppi'] = MMLNimiMapper::mapPaikkatyyppiValue($paikka->Place->placeType, $paikkatyypit);
 
 				foreach($paikka->Place->name as $paikannimi) {
 					if($result['nimi'] != "") {
@@ -623,7 +622,13 @@ private static function parseRakennusTiedot($rawXmlString) {
 					}
 				}
 
-				$result['formatted_data'] = (string)$result['nimi'] . " (" . $result['paikkatyyppi'] . "), " . $result['kunta'];
+				$result['formatted_data'] = (string)$result['nimi'];
+				if ($result['paikkatyyppi'] !== "") {
+					$result['formatted_data'] .= " (" . $result['paikkatyyppi'] . ")";
+				}
+				if ($result['kunta'] !== "") {
+					$result['formatted_data'] .= ", " . $result['kunta'];
+				}
 
 				$result['sijainti'] = (string)$paikka->Place->placeLocation->Point->pos;
 
@@ -686,17 +691,19 @@ private static function parseRakennusTiedot($rawXmlString) {
 	}
 
 	public static function getNimistoTiedot($paikannimi, $kunta, $kuntahaku) {
+		$kunnat = NimistoKoodistot::kunnat();
+
 		if(strlen($kunta) == 3 && is_numeric($kunta)) {
 			//Use the value directly
 			$kuntaNum = $kunta;
 		} else {
-			$kuntaNum = MMLNimiMapper::mapKuntaNameToValue($kunta);
+			$kuntaNum = MMLNimiMapper::mapKuntaNameToValue($kunta, $kunnat);
 		}
 		$url = config('app.mml_nimisto_url') ."&municipality=" . $kuntaNum ."&name.spelling_case_insensitive=" .$paikannimi . "*&limit=50";
 		$client = new Client();
 
 		if($kuntahaku) { //Haetaan ainoastaan kunta ja sen sijainti. Paikannimi kentässä on tällöin kuntanumero ja kuntahaku on true
-			$url = config('app.mml_nimisto_url') ."&municipality=" . MMLNimiMapper::mapKuntaNameToValue($paikannimi) ."&placeType=4010125&limit=50"; //4010125=Kunta
+			$url = config('app.mml_nimisto_url') ."&municipality=" . MMLNimiMapper::mapKuntaNameToValue($paikannimi, $kunnat) ."&placeType=4010125&limit=50"; //4010125=Kunta
 			$res = $client->request('GET', $url, [
 				'auth' => [config('app.mml_apikey_nimisto'), '']
 			]);
@@ -710,7 +717,7 @@ private static function parseRakennusTiedot($rawXmlString) {
 			throw new Exception("NimistoTiedot failed: ".$res->getStatusCode()." : ".$res->getReasonPhrase());
 		}
 
-		return self::parseNimistoTiedot($res->getBody());
+		return self::parseNimistoTiedot($res->getBody(), $kunnat);
 	}
 
 }

@@ -348,7 +348,7 @@ class MatkaraporttiController extends Controller {
 	    				$entity->fill($request->all());
 	    				$author_field = Matkaraportti::UPDATED_BY;
 	    				$entity->$author_field = Auth::user()->id;
-	    				$entity->update();
+	    				$entity->touch();
 
 	    				DB::commit();
     				} catch (Exception $e) {
