@@ -252,6 +252,17 @@ class MipGis {
 		// TODO: test if it works...
 		//return $fieldName." <-> ST_GeomFromText('POINT(".self::calculateBboxCenter($bbox).")', ".Config::get('app.db_srid').") ASC ";
 	}
+
+	/**
+	 * Distance from the given field to the bounding box center point, without ASC/DESC.
+	 *
+	 * @param string $fieldName
+	 * @param string $bbox "0 0, 60 20"
+	 * @return string
+	 */
+	public static function getGeometryFieldDistanceToBoundingBoxCenterString($fieldName, $bbox) {
+		return "ST_Transform(".$fieldName.", ".Config::get('app.db_srid').") <-> ST_Transform(ST_GeomFromText('POINT(".self::calculateBboxCenter($bbox).")', ".Config::get('app.json_srid')."), ".Config::get('app.db_srid').")";
+	}
 	/**
 	 * Method to build sql query string to order results by the given bounding box center point.
 	 * The closest entities are returned first
