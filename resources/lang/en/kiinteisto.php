@@ -8,5 +8,6 @@ return [
 	'save_success'		=> 'Property succesfully saved.',
 	'delete_success'	=> 'Property was successfully deleted.',
 	'delete_failed'		=> 'Delete of property failed.',
-	'too_many_found'	=> 'Several estates found.'
+	'too_many_found'	=> 'Several estates found.',
+	'move_same_estate'	=> 'The building is already in this property.'
 ];
