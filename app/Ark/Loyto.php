@@ -25,10 +25,13 @@ class Loyto extends Model
         'kuvaus', 'kappalemaara', 'paino', 'painoyksikko', 'pituus', 'pituusyksikko', 'leveys', 'leveysyksikko', 'korkeus', 'korkeusyksikko', 'halkaisija',
         'halkaisijayksikko', 'paksuus', 'paksuusyksikko', 'muut_mitat', 'tulkinta', 'alkuvuosi', 'alkuvuosi_ajanlasku', 'paatosvuosi',
         'paatosvuosi_ajanlasku', 'ajoitus_kuvaus', 'ajoituksen_perusteet', 'tutkimukset_lahteet', 'lisatiedot', 'loydon_tila_id', 'konservointi',
-        'loytopaivamaara', 'kappalemaara_arvio', 'ark_tutkimusalue_id', 'vakituinen_sailytystila_id', 'vakituinen_hyllypaikka', 'tilapainen_sijainti',
+        'loytopaivamaara', 'kappalemaara_arvio', 'ark_tutkimusalue_id', 'vakituinen_sailytystila', 'vakituinen_hyllypaikka', 'tilapainen_sijainti',
         'paino_ennen', 'paino_ennen_yksikko', 'paino_jalkeen', 'paino_jalkeen_yksikko', 'kunto', 'kunto_paivamaara', 'sailytysolosuhteet', 'konservointi_lisatiedot',
         'siirtyy_finnaan', 'sisaiset_lisatiedot'
     );
+
+    // 26948: korvattu tekstikentällä vakituinen_sailytystila, ei enää käytössä
+    protected $hidden = ['vakituinen_sailytystila_id'];
 
     /**
      * Laravel ei ymmärrä kaikkia SQL-tyyppejä. Castataan kentät, jotta erityisesti floatit menevät oikein.
@@ -240,6 +243,36 @@ class Loyto extends Model
         return $query->whereIn('ark_loyto.id', function($q) use ($nimi) {
             $q = self::joinTutkimus($q)
             ->where('ark_tutkimusalue.nimi', 'ILIKE', "%".$nimi."%");
+        });
+    }
+
+    /*
+     * Kuva-suodatin löydön ikkunan mukaan.
+     * Muut kuvat: luetteloimaton löytökuva (kuva_tyyppi 1) tai löydön tunnistekuva.
+     * Luetteloidut kuvat: luetteloitu kuva löydön omasta tutkimuksesta.
+     */
+    public function scopeWithKuva($query, $valinta) {
+        return ArkKuva::lisaaKuvaSuodatin($query, $valinta, function($q) {
+            $q->join('ark_kuva_loyto as kv', 'kv.ark_kuva_id', '=', 'ark_kuva.id')
+            ->join('ark_loyto as ke', 'ke.id', '=', 'kv.ark_loyto_id')
+            ->whereColumn('kv.ark_loyto_id', 'ark_loyto.id');
+            ArkKuva::liitaOmaTutkimus($q, 'ke');
+
+            $q->where(function($w) {
+                $w->where(function($m) {
+                    $m->whereRaw("coalesce(ark_kuva.luettelointinumero, '') = ''")
+                    ->where(function($t) {
+                        $t->where('kv.kuva_tyyppi', '=', 1)
+                        ->orWhere(function($p) {
+                            $p->whereColumn('ke.tunnistekuva_kuva_id', 'ark_kuva.id')
+                            ->whereNull('kv.poistettu');
+                        });
+                    });
+                })->orWhere(function($l) {
+                    $l->whereRaw("coalesce(ark_kuva.luettelointinumero, '') <> ''");
+                    ArkKuva::lisaaOmanTutkimuksenEhto($l);
+                });
+            });
         });
     }
 
@@ -539,8 +572,8 @@ class Loyto extends Model
         return $query->where('ark_loyto.id', '=', $id);
     }
 
-    public function scopeWithSailytystila($query, $id){
-        return $query->where('ark_loyto.vakituinen_sailytystila_id', '=', $id);
+    public function scopeWithSailytystila($query, $keyword){
+        return $query->where('ark_loyto.vakituinen_sailytystila', 'ILIKE', $keyword);
     }
 
     public function scopeWithHyllypaikka($query, $keyword){
@@ -650,7 +683,11 @@ class Loyto extends Model
      * Löydön tapahtumat
      */
     public function tapahtumat(){
-        return $this->hasMany('App\Ark\LoytoTapahtumat', 'ark_loyto_id');
+        // Ilman järjestystä rivit tulevat fyysisessä järjestyksessä, joka muuttuu päivityksissä
+        return $this->hasMany('App\Ark\LoytoTapahtumat', 'ark_loyto_id')
+            ->orderBy('ark_loyto_tapahtumat.tapahtumapaivamaara')
+            ->orderBy('ark_loyto_tapahtumat.luotu')
+            ->orderBy('ark_loyto_tapahtumat.id');
     }
 
     public function luettelointinrohistoria() {
@@ -679,10 +716,6 @@ class Loyto extends Model
     //IRTOLÖYTÖ tai tarkastus
     public function tutkimusalue() {
         return $this->belongsTo('App\Ark\Tutkimusalue', 'ark_tutkimusalue_id');
-    }
-
-    public function sailytystila() {
-        return $this->belongsTo('App\Ark\ArkSailytystila', 'vakituinen_sailytystila_id');
     }
 
     /*

@@ -1,114 +1,47 @@
 <?php
 namespace App\Integrations;
 
-use GuzzleHttp\Client;
-use Exception;
-
 class MMLNimiMapper {
 
 	/*
-	 * Gets the xml containing the codings from MML.
+	 * Return the kunta nimi (e.g. Turku) for the given code (e.g. 853), "" if not found.
+	 * $kunnat comes from NimistoKoodistot::kunnat().
 	 */
-	public static function getCodingsXml($url) {
-
-		$client = new Client();
-
-		$res = $client->request("GET", $url, [
-				'http_errors' => false,
-				'headers' => ['Content-Type' => 'text/xml']
-		]);
-
-		if ($res->getStatusCode()!="200") {
-			throw new Exception("GetCodingsXML failed: ".$res->getStatusCode()." : ".$res->getReasonPhrase());
-		}
-
-		return $res->getBody();
-	}
-
-
-	/*
-	 * Return the kunta nimi (e.g. Turku) that matches the given $value (e.g. 853) from the xmlstring.
-	 */
-	public static function mapKuntaValue($value, $rawXmlString) {
-
-		$xml_string = str_replace(array("xs:", "xml:"), "", $rawXmlString);
-
-		//app('log')->debug("MAPKUNTAVALUE: Value: " . $value . " XML: " . $xml_string);
-
-		$data = new \SimpleXmlElement($xml_string);
-
-		foreach($data->simpleType->restriction->enumeration as $kunta) {
-
-			if((string)$kunta['value'] == (string)$value) {
-
-				foreach($kunta->annotation->documentation as $doc) {
-					//app('log')->debug($doc->asXML());
-
-					if((string)$doc['lang'] == "fin") {
-						//app('log')->debug("Translation found: " . $doc);
-
-						return (string)$doc; //If we don't cast to string, we return object with attributes containing the language. Could be useful for the translations.
-					}
-				}
-			}
-		}
-
-		return "";
+	public static function mapKuntaValue($value, $kunnat) {
+		return self::finnishLabel($value, $kunnat);
 	}
 
 	/*
-	 * Return the paikkatyyppi nimi (e.g. Autotie) that matches the given $value (e.g. 100) from the xmlstring.
+	 * Return the paikkatyyppi nimi (e.g. Kunta) for the given code (e.g. 4010125), "" if not found.
+	 * $paikkatyypit comes from NimistoKoodistot::paikkatyypit().
 	 */
-	public static function mapPaikkatyyppiValue($value, $rawXmlString) {
-
-		$xml_string = str_replace(array("xs:", "xml:"), "", $rawXmlString);
-
-		//app('log')->debug("MAPPAIKKATYYPPI: Value: " . $value . " XML: " . $xml_string);
-
-		$data = new \SimpleXmlElement($xml_string);
-
-		foreach($data->simpleType->restriction->enumeration as $paikkatyyppi) {
-
-			if((string)$paikkatyyppi['value'] == (string)$value) {
-
-				foreach($paikkatyyppi->annotation->documentation as $doc) {
-					//app('log')->debug($doc->asXML());
-
-					if((string)$doc['lang'] == "fin") {
-						//app('log')->debug("Translation found: " . $doc);
-
-						return (string)$doc; //If we don't cast to string, we return object with attributes containing the language. Could be useful for the translations.
-					}
-				}
-			}
-		}
-
-		return "";
+	public static function mapPaikkatyyppiValue($value, $paikkatyypit) {
+		return self::finnishLabel($value, $paikkatyypit);
 	}
 
 	/*
-	 * Searches the county number for the given name.
+	 * Return the kunta code for a name in any language, "" if not found.
+	 * Each half of an "A - B" label also matches (e.g. Maarianhamina - Mariehamn).
 	 */
-	public static function mapKuntaNameToValue($value) {
-		$value = ucfirst($value);
+	public static function mapKuntaNameToValue($value, $kunnat) {
+		$value = ucfirst((string)$value);
+		if ($value === '') {
+			return "";
+		}
 
-		$rawXmlString = self::getCodingsXml(config('app.mml_municipality_codes'));
-		$xml_string = str_replace(array("xs:", "xml:"), "", $rawXmlString);
-		$data = new \SimpleXmlElement($xml_string);
-
-		foreach($data->simpleType->restriction->enumeration as $kunta) {
-			foreach($kunta->annotation->documentation as $doc) {
-
-				if((string)$doc == $value) {
-					//app('log')->debug("Value found: " . $doc);
-					//app('log')->debug("Value found: " . (string)$kunta['value']);
-
-					return (string)$kunta['value']; //If we don't cast to string, we return object with attributes containing the language. Could be useful for the translations.
+		foreach ($kunnat as $code => $labels) {
+			foreach ($labels as $label) {
+				if ($label === $value || in_array($value, array_map('trim', explode(' - ', $label)), true)) {
+					return (string)$code;
 				}
 			}
 		}
 		return "";
+	}
 
+	private static function finnishLabel($code, $list) {
+		$code = (string)$code;
+		return isset($list[$code]['fi']) ? $list[$code]['fi'] : "";
 	}
 
 

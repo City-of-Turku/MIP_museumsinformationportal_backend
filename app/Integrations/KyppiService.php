@@ -911,7 +911,7 @@ class KyppiService{
         $xpath = $this->luoXpath($dom);
 
         // <ajoitustieto> alta löytyvät ajoitus, ajoitustarkenne ja ajoituskriteeri
-        $query = './kyppi:ajoitustiedot';
+        $query = './kyppi:ajoitustiedot/kyppi:ajoitustieto';
         $ajoitustiedot = $xpath->query($query, $muinaisjaannos);
 
         $kohdeajoitukset = array();

@@ -136,7 +136,8 @@ class KonsToimenpiteetController extends Controller
         $ark_loyto_id = null;
         $toimenpide = KonsToimenpiteet::getSingle($id)->with(array('loydot.loyto'))->first();
         if($toimenpide && $toimenpide->loydot && count($toimenpide->loydot) > 0){
-            $ark_loyto_id = $toimenpide->loydot[0]->loyto->id;
+            $linkki = $toimenpide->loydot->first(function($tl) { return $tl->loyto; });
+            $ark_loyto_id = $linkki ? $linkki->loyto->id : null;
         }  
 
     	if(!Kayttaja::hasPermissionForEntity('arkeologia.ark_loyto.katselu', $ark_loyto_id)) {
@@ -174,6 +175,7 @@ class KonsToimenpiteetController extends Controller
                     }
 
                     // Luettelointinumero, löydön id kaivetaan löydöltä ja alkamispäivä kaikilla toimenpiteen alkamispäivä
+                    $toimenpide->setRelation('loydot', $toimenpide->loydot->filter(function($tl) { return $tl->loyto; })->values());
                     foreach ($toimenpide->loydot as $loyto_tp){
                         $loyto_tp->luettelointinumero = $loyto_tp->loyto->luettelointinumero;
                         $loyto_tp->ark_loyto_id = $loyto_tp->loyto->id;
@@ -287,6 +289,7 @@ class KonsToimenpiteetController extends Controller
                 'muokkaaja'))->first();
 
             // Luettelointinumero, löydön id kaivetaan löydöltä ja alkamispäivä kaikilla toimenpiteen alkamispäivä
+            $toimenpide->setRelation('loydot', $toimenpide->loydot->filter(function($tl) { return $tl->loyto; })->values());
             foreach ($toimenpide->loydot as $loyto_tp){
                 $loyto_tp->luettelointinumero = $loyto_tp->loyto->luettelointinumero;
                 $loyto_tp->ark_loyto_id = $loyto_tp->loyto->id;
@@ -318,7 +321,8 @@ class KonsToimenpiteetController extends Controller
         $ark_loyto_id = null;
         $toimenpide = KonsToimenpiteet::getSingle($id)->with(array('loydot.loyto'))->first();
         if($toimenpide && $toimenpide->loydot && count($toimenpide->loydot) > 0){
-            $ark_loyto_id = $toimenpide->loydot[0]->loyto->id;
+            $linkki = $toimenpide->loydot->first(function($tl) { return $tl->loyto; });
+            $ark_loyto_id = $linkki ? $linkki->loyto->id : null;
         }  
 
         if(!Kayttaja::hasPermissionForEntity('arkeologia.ark_loyto.muokkaus', $ark_loyto_id)) {
@@ -403,6 +407,7 @@ class KonsToimenpiteetController extends Controller
                 'muokkaaja'))->first();
 
             // Luettelointinumero, löydön id kaivetaan löydöltä ja alkamispäivä kaikilla toimenpiteen alkamispäivä
+            $toimenpide->setRelation('loydot', $toimenpide->loydot->filter(function($tl) { return $tl->loyto; })->values());
             foreach ($toimenpide->loydot as $loyto_tp){
                 $loyto_tp->luettelointinumero = $loyto_tp->loyto->luettelointinumero;
                 $loyto_tp->ark_loyto_id = $loyto_tp->loyto->id;
@@ -438,7 +443,8 @@ class KonsToimenpiteetController extends Controller
         $ark_loyto_id = null;
         $toimenpide = KonsToimenpiteet::getSingle($id)->with(array('loydot.loyto'))->first();
         if($toimenpide && $toimenpide->loydot && count($toimenpide->loydot) > 0){
-            $ark_loyto_id = $toimenpide->loydot[0]->loyto->id;
+            $linkki = $toimenpide->loydot->first(function($tl) { return $tl->loyto; });
+            $ark_loyto_id = $linkki ? $linkki->loyto->id : null;
         }
         if(!Kayttaja::hasPermissionForEntity('arkeologia.ark_loyto.poisto', $ark_loyto_id)) {
             MipJson::setGeoJsonFeature();

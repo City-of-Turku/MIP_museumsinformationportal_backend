@@ -178,15 +178,21 @@ class ArkKarttaController extends Controller {
                 //Fiksataan myös löydöt ja yksiköt
                 $tmpLoydot = [];
                 foreach($entity->karttaloydot as $kl) {
-                    array_push($tmpLoydot, $kl->loyto);
+                    if($kl->loyto) {
+                        array_push($tmpLoydot, $kl->loyto);
+                    }
                 }
                 $tmpYksikot = [];
                 foreach($entity->karttayksikot as $ky) {
-                    array_push($tmpYksikot, $ky->yksikko);
+                    if($ky->yksikko) {
+                        array_push($tmpYksikot, $ky->yksikko);
+                    }
                 }
                 $tmpNaytteet = [];
                 foreach($entity->karttanaytteet as $kn) {
-                    array_push($tmpNaytteet, $kn->nayte);
+                    if($kn->nayte) {
+                        array_push($tmpNaytteet, $kn->nayte);
+                    }
                 }
                 $entity->loydot = $tmpLoydot;
                 $entity->yksikot = $tmpYksikot;

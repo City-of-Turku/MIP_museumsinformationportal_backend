@@ -60,6 +60,11 @@ Route::group(['middleware' => ['prikka']], function () {
 Route::group(['middleware' => ['auth.jwt', 'setLocale']], function () {
 
 	/*
+	 * Vapaatekstihaku
+	 */
+	Route::get("/vapaatekstihaku/",			"VapaatekstihakuController@index");
+
+	/*
 	 * Userguide
 	 */
 	Route::get("/kayttoohje",				"KayttoohjeController@getKayttoohje");
@@ -219,6 +224,7 @@ Route::group(['middleware' => ['auth.jwt', 'setLocale']], function () {
 	 * ArkKuva
 	 */
 	Route::get("/ark_kuva/uniikkiluettelointinumero/", "Ark\ArkKuvaController@isLuettelointinumeroUnique");
+	Route::get("/ark_kuva/seuraavaluettelointinumero", "Ark\ArkKuvaController@seuraavaLuettelointinumero");
 	Route::get("/ark_kuva/",						"Ark\ArkKuvaController@index");
 	Route::get("/ark_kuva/{kuva_id}/",				"Ark\ArkKuvaController@show");
 	Route::post("/ark_kuva/",						"Ark\ArkKuvaController@store");
@@ -321,6 +327,7 @@ Route::group(['middleware' => ['auth.jwt', 'setLocale']], function () {
 	/*
 	 * Tiedosto
 	 */
+	Route::get("/tiedosto/latausraja",						"TiedostoController@latausraja");
 	Route::get("/tiedosto/",								"TiedostoController@index");
 	Route::post("/tiedosto/",								"TiedostoController@store");
 	Route::get("/tiedosto/{tiedosto_id}/",					"TiedostoController@show");
@@ -638,11 +645,12 @@ Route::group(['middleware' => ['auth.jwt', 'setLocale']], function () {
 
 	/*
 	 * KonservoinninPrioriteetti
-	 */
+	
 	Route::get("/konservoinninprioriteetti/",				"Ark\KonservoinninPrioriteettiController@index");
 	Route::post("/konservoinninprioriteetti/",				"Ark\KonservoinninPrioriteettiController@store");
 	Route::put("/konservoinninprioriteetti/{id}/",			"Ark\KonservoinninPrioriteettiController@update");
 	Route::delete("/konservoinninprioriteetti/{id}/",		"Ark\KonservoinninPrioriteettiController@destroy");
+	 */
 
 	/*
 	 * KonservoinninLaatuluokka

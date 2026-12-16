@@ -136,11 +136,15 @@ class RontgenkuvaController extends Controller
         //Fiksataan myös löydöt ja yksiköt
         $tmpLoydot = [];
         foreach($rk->xrayloydot as $xl) {
-            array_push($tmpLoydot, $xl->loyto);
+            if($xl->loyto) {
+                array_push($tmpLoydot, $xl->loyto);
+            }
         }
         $tmpNaytteet = [];
         foreach($rk->xraynaytteet as $xn) {
-            array_push($tmpNaytteet, $xn->nayte);
+            if($xn->nayte) {
+                array_push($tmpNaytteet, $xn->nayte);
+            }
         }
 
         $rk->loydot = $tmpLoydot;
@@ -217,11 +221,15 @@ class RontgenkuvaController extends Controller
             //Fiksataan myös löydöt ja yksiköt
             $tmpLoydot = [];
             foreach($rk->xrayloydot as $xl) {
-                array_push($tmpLoydot, $xl->loyto);
+                if($xl->loyto) {
+                    array_push($tmpLoydot, $xl->loyto);
+                }
             }
             $tmpNaytteet = [];
             foreach($rk->xraynaytteet as $xn) {
-                array_push($tmpNaytteet, $xn->nayte);
+                if($xn->nayte) {
+                    array_push($tmpNaytteet, $xn->nayte);
+                }
             }
 
             $rk->loydot = $tmpLoydot;
@@ -318,11 +326,15 @@ class RontgenkuvaController extends Controller
         //Fiksataan myös löydöt ja yksiköt
         $tmpLoydot = [];
         foreach($rk->xrayloydot as $xl) {
-            array_push($tmpLoydot, $xl->loyto);
+            if($xl->loyto) {
+                array_push($tmpLoydot, $xl->loyto);
+            }
         }
         $tmpNaytteet = [];
         foreach($rk->xraynaytteet as $xn) {
-            array_push($tmpNaytteet, $xn->nayte);
+            if($xn->nayte) {
+                array_push($tmpNaytteet, $xn->nayte);
+            }
         }
 
         $rk->loydot = $tmpLoydot;
@@ -371,6 +383,10 @@ class RontgenkuvaController extends Controller
             $rk->$when_field = \Carbon\Carbon::now();
 
             $rk->save();
+
+            //Poistetaan linkitykset
+            Rontgenkuva::linkita_loydot($rk->id, []);
+            Rontgenkuva::linkita_naytteet($rk->id, []);
 
             DB::commit();
 

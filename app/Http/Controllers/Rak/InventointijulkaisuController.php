@@ -423,7 +423,7 @@ class InventointijulkaisuController extends Controller {
 
 				$author_field = Inventointiprojekti::UPDATED_BY;
 				$entity->$author_field = Auth::user ()->id;
-				$entity->update ();
+				$entity->touch();
 
 				$kuntaId = $request->input('kunta_id');
 				$kylaId = $request->input('kyla_id');
