@@ -191,24 +191,4 @@ class Kuva extends Model {
 		return $urls;
 	}
 
-	public static function createThumbnail($img, $size) {
-		$width = $img->width();
-		$height = $img->height();
-		$newWidth = 0;
-		$newHeight = 0;
-		if($width >= $height) {
-			$newWidth = $size;
-			$newHeight = $height*$size/$width;
-		} else {
-			$newHeight = $size;
-			$newWidth = $width*$size/$height;
-		}
-
-		$img->resize($newWidth, $newHeight, function($constraint) {
-			$constraint->upsize();
-		});
-
-		return $img;
-	}
-
 }

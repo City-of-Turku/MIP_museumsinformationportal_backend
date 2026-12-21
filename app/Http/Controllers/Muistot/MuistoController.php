@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Muistot;
 
 use App\Utils;
-use App\Rak\Kuva;
 use App\Muistot\Muistot_aihe;
 use App\Muistot\Muistot_henkilo;
 use App\Muistot\Muistot_kuva;
@@ -13,6 +12,7 @@ use App\Muistot\Muistot_vastaus;
 use App\Muistot\Muistot_muisto_kunta;
 use App\Http\Controllers\Controller;
 use App\Library\Gis\MipGis;
+use App\Library\Image\Thumbnails;
 use App\Library\String\MipJson;
 use App\Integrations\MMLQueries;
 use Illuminate\Database\QueryException;
@@ -25,7 +25,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Intervention\Image\Facades\Image;
 use Carbon\Carbon;
 use App\Kayttaja;
 use Exception;
@@ -321,7 +320,7 @@ class MuistoController extends Controller {
         // Decode the base64 string to a binary string and save to file
         $decodedString = base64_decode($imageStringBase64);
 
-        $image = Image::make($decodedString);
+        $image = Thumbnails::manager()->decodeBinary($decodedString);
 
         // Check if the string contains a valid image
         if (!$image) {
@@ -329,7 +328,7 @@ class MuistoController extends Controller {
         }
 
         // Determine the image format, and file extension based on that
-        $imageFormat = $image->mime();
+        $imageFormat = $image->origin()->mediaType();
         $file_extension = $this->GetFileExtensionFromImageFormat($imageFormat);
 
         if (empty($file_extension)) {
@@ -361,7 +360,7 @@ class MuistoController extends Controller {
         // Now we have correct filename, let's save
         try {
 
-            $image->save($file_fullname);
+            $image->save($file_fullname, quality: 90);
             if (File::exists($file_fullname)) {
 
             // File is saved.    
@@ -412,66 +411,13 @@ class MuistoController extends Controller {
 
     /**
      * Create thumbnail images
-     * Koodi on kopioitu suoraan KuvaController-luokasta, ei muutoksia.
      * @param string $file_fullname
      * @param string $file_path
      * @param string $file_name
      */
     private function createThumbnailImages($file_fullname, $file_path, $file_name )
     {
-    
-        /*
-        * Create thumbnails
-            * TODO: Tee järkevämmäksi.
-        */
-    
-        $thumb_extension = 'jpg';
-        //Large
-        $img = Image::make($file_fullname)->encode('jpg');
-            try {
-                $img->orientate();
-            } catch (Exception $e) {
-                // Log for details
-                Log::debug($e);
-            }
-        $img_large = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_large'))[0]));
-        $img_large->save($file_path.$file_name."_LARGE.".$thumb_extension);
-
-        //Medium
-        $img = Image::make($file_fullname)->encode('jpg');
-            try {
-                $img->orientate();
-            } catch (Exception $e) {
-                // Log for details
-                Log::debug($e);
-            }
-        $img_medium = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_medium'))[0]));
-        $img_medium->save($file_path.$file_name."_MEDIUM.".$thumb_extension);
-
-        //Small
-        $img = Image::make($file_fullname)->encode('jpg');
-            try {
-                $img->orientate();
-            } catch (Exception $e) {
-                // Log for details
-                Log::debug($e);
-            }
-        $img_small = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_small'))[0]));
-        $img_small->save($file_path.$file_name."_SMALL.".$thumb_extension);
-
-        //Tiny
-        $img = Image::make($file_fullname)->encode('jpg');
-            try {
-                $img->orientate();
-            } catch (Exception $e) {
-                // Log for details
-                Log::debug($e);
-            }
-        $img_tiny = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_tiny'))[0]));
-        $img_tiny->save($file_path.$file_name."_TINY.".$thumb_extension);
-    
-    
-                
+        Thumbnails::create($file_fullname, $file_path, $file_name);
     }
 
     /**
