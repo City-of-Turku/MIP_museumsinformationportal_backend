@@ -34,6 +34,36 @@ class AuthTest extends TestCase
         $this->assertNull($response->json('data.properties.token'));
     }
 
+    public function test_login_of_inactive_user_is_refused(): void
+    {
+        $user = $this->makeUser('katselija', 'katselija');
+        $user->aktiivinen = false;
+        $user->save();
+
+        $response = $this->postJson('/api/kayttaja/kirjaudu', [
+            'kayttajatunnus' => $user->sahkoposti,
+            'salasana' => self::TEST_PASSWORD,
+        ]);
+
+        $response->assertStatus(400);
+        $this->assertNull($response->json('data.properties.token'));
+    }
+
+    public function test_login_of_deleted_user_is_refused(): void
+    {
+        $user = $this->makeUser('katselija', 'katselija');
+        $user->poistettu = now();
+        $user->save();
+
+        $response = $this->postJson('/api/kayttaja/kirjaudu', [
+            'kayttajatunnus' => $user->sahkoposti,
+            'salasana' => self::TEST_PASSWORD,
+        ]);
+
+        $response->assertStatus(400);
+        $this->assertNull($response->json('data.properties.token'));
+    }
+
     public function test_protected_route_without_token_is_refused(): void
     {
         $this->getJson('/api/kayttaja/kirjaudu')->assertUnauthorized();

@@ -9,21 +9,14 @@ class PermissionTest extends TestCase
 {
     use KiinteistoFixtures;
 
-    private function createKiinteisto(): array
+    private function adminKiinteisto(): int
     {
-        $admin = $this->makeUser('pääkäyttäjä', 'pääkäyttäjä');
-        $body = $this->kiinteistoBody();
-
-        $id = $this->postJson('/api/kiinteisto', $body, $this->authHeaders($admin))
-            ->assertOk()
-            ->json('data.properties.id');
-
-        return [$id, $body];
+        return $this->createKiinteisto($this->makeUser('pääkäyttäjä', 'pääkäyttäjä'));
     }
 
     public function test_katselija_can_read_kiinteisto(): void
     {
-        [$id] = $this->createKiinteisto();
+        $id = $this->adminKiinteisto();
         $katselija = $this->makeUser('katselija', 'katselija');
 
         $this->getJson("/api/kiinteisto/$id", $this->authHeaders($katselija))
@@ -44,11 +37,11 @@ class PermissionTest extends TestCase
 
     public function test_katselija_cannot_edit_kiinteisto(): void
     {
-        [$id, $body] = $this->createKiinteisto();
+        $id = $this->adminKiinteisto();
         $before = $this->kiinteistoRow($id);
         $katselija = $this->makeUser('katselija', 'katselija');
 
-        $this->putJson("/api/kiinteisto/$id", array_merge($body, ['nimi' => 'Muokattu']), $this->authHeaders($katselija))
+        $this->putJson("/api/kiinteisto/$id", $this->kiinteistoBody(['nimi' => 'Muokattu']), $this->authHeaders($katselija))
             ->assertForbidden();
 
         $this->assertEquals($before, $this->kiinteistoRow($id));
@@ -56,7 +49,7 @@ class PermissionTest extends TestCase
 
     public function test_katselija_cannot_delete_kiinteisto(): void
     {
-        [$id] = $this->createKiinteisto();
+        $id = $this->adminKiinteisto();
         $before = $this->kiinteistoRow($id);
         $katselija = $this->makeUser('katselija', 'katselija');
 

@@ -138,4 +138,17 @@ abstract class TestCase extends BaseTestCase
 
         return (int) $id;
     }
+
+    protected function firstLiveId(string $table): int
+    {
+        $query = DB::table($table);
+        if (Schema::hasColumn($table, 'poistettu')) {
+            $query->whereNull('poistettu');
+        }
+        $id = $query->orderBy('id')->value('id');
+
+        $this->assertNotNull($id, "No live $table rows in " . self::TEST_DATABASE . '.');
+
+        return (int) $id;
+    }
 }

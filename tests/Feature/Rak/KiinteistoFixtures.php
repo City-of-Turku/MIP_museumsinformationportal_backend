@@ -2,16 +2,14 @@
 
 namespace Tests\Feature\Rak;
 
+use App\Kayttaja;
 use Illuminate\Support\Facades\DB;
 
 trait KiinteistoFixtures
 {
     private function kylaId(): int
     {
-        $id = DB::table('kyla')->whereNull('poistettu')->orderBy('id')->value('id');
-        $this->assertNotNull($id, 'No kyla rows in mip_test.');
-
-        return (int) $id;
+        return $this->firstLiveId('kyla');
     }
 
     private function unusedKiinteistotunnus(): string
@@ -32,6 +30,13 @@ trait KiinteistoFixtures
             'sijainti' => '22.266667 60.451667',
             'julkinen' => true,
         ], $overrides);
+    }
+
+    private function createKiinteisto(Kayttaja $user): int
+    {
+        return $this->postJson('/api/kiinteisto', $this->kiinteistoBody(), $this->authHeaders($user))
+            ->assertOk()
+            ->json('data.properties.id');
     }
 
     private function kiinteistoRow(int $id): array
