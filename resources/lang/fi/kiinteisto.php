@@ -8,5 +8,6 @@ return [
 	'save_success'			=> 'Kiinteistön tietojen tallennus onnistui.',
 	'delete_success'		=> 'Kiinteistön poisto onnistui.',
 	'delete_failed'			=> 'Kiinteistön poisto epäonnistui.',
-	'too_many_found'		=> 'Useita kiinteistöjä löytyi. Useilla kiinteistöillä on sama kiinteistötunnus, mutta palstanumeroa ei ole asetettu. '
+	'too_many_found'		=> 'Useita kiinteistöjä löytyi. Useilla kiinteistöillä on sama kiinteistötunnus, mutta palstanumeroa ei ole asetettu. ',
+	'move_same_estate'		=> 'Rakennus on jo tässä kiinteistössä.'
 ];
