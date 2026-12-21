@@ -87,12 +87,12 @@ class ArkTiedosto extends Model {
     }
 
     public static function joinrontgenkuva($tiedosto_id) {
-        return Rontgenkuva::on()->fromQuery(DB::raw('select r.*
+        return Rontgenkuva::on()->fromQuery('select r.*
                 from ark_rontgenkuva r
                 left join ark_tiedosto_rontgenkuva tr on tr.ark_rontgenkuva_id = r.id
                 left join ark_tiedosto t on tr.ark_tiedosto_id = t.id
                 where t.id = :tid
-                and t.poistettu is null;'), array('tid' => $tiedosto_id));
+                and t.poistettu is null;', array('tid' => $tiedosto_id));
     }
 
     // Tiedoston tutkimus: suora linkitys, muuten linkitetyn löydön, näytteen tai yksikön tutkimus.

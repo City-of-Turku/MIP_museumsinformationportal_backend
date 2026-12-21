@@ -292,7 +292,7 @@ class Tutkimus extends Model
     }
 
     public function kuvat($tutkimus_id) {
-        return ArkKuva::on()->fromQuery(DB::raw("select k.*
+        return ArkKuva::on()->fromQuery("select k.*
                                             from ark_kuva k
                                             left join ark_kuva_loyto kl on kl.ark_kuva_id = k.id
                                             left join ark_kuva_yksikko ky on ky.ark_kuva_id = k.id
@@ -301,7 +301,7 @@ class Tutkimus extends Model
                                             left join ark_tutkimusalue ta on (ta.id = ty.ark_tutkimusalue_id or ta.id = l.ark_tutkimusalue_id)
                                             left join ark_tutkimus t on t.id = ta.ark_tutkimus_id
                                             where t.id = :tId
-                                            and k.poistettu is null;"), array('tId' => $tutkimus_id));
+                                            and k.poistettu is null;", array('tId' => $tutkimus_id));
     }
 
     //Haetaan viimeisin luettelointinumero annetun tutkimuksen kuvalle
@@ -309,7 +309,7 @@ class Tutkimus extends Model
     // viimeinen osa on juokseva numero, jonka arvoon lisätään 1.
     public static function getViimeisinLuettelointinumero($tutkimus_id) {       
         // Ensin selvitetään miten moneen osaan luettelointinumero on jaettu, jotta tiedetään mikä osio on juokseva numero
-        $splitQuery = DB::select(DB::raw("select 
+        $splitQuery = DB::select("select 
                                         (CHAR_LENGTH(luettelointinumero) - CHAR_LENGTH(REPLACE(luettelointinumero, ':', ''))) / CHAR_LENGTH(':') as coloncount
                                         from
                                         ark_kuva k
@@ -319,7 +319,7 @@ class Tutkimus extends Model
                                         and k.otsikko is null
                                         and k.luettelointinumero is not null
                                         order by id desc
-                                        limit 1;"), array('tId' => $tutkimus_id));
+                                        limit 1;", array('tId' => $tutkimus_id));
 
         // Defaultataan alkuperäisen speksin lukuun 3, jos muuta ei tule. Position on siis
         // :-merkistä splitatun osion kohta joka otetaan käyttöön, alkaen ykkösestä.
@@ -329,7 +329,7 @@ class Tutkimus extends Model
             $position = intval($position)+1;
         }
         
-        $q = DB::select(DB::raw("select k.luettelointinumero,
+        $q = DB::select("select k.luettelointinumero,
                                 split_part(k.luettelointinumero, ':',:pos)::int as juokseva
                                 from ark_kuva k
                                 where k.ark_tutkimus_id = :tId
@@ -337,7 +337,7 @@ class Tutkimus extends Model
                                 and k.otsikko is null
                                 and k.luettelointinumero is not null
                                 order by juokseva desc
-                                limit 1;"), array('tId' => $tutkimus_id, 'pos' => $position));
+                                limit 1;", array('tId' => $tutkimus_id, 'pos' => $position));
 
         if(sizeof($q) > 0) {
             return $q[0]->luettelointinumero;

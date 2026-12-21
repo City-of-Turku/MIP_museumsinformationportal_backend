@@ -125,7 +125,7 @@ class Alue extends Model {
 
 
     public static function inventoijat($alueId, $inventointiprojektiId) {
-    	$inventoijat = DB::select(DB::raw('select inventointiprojekti_alue.id, inventointiprojekti_id, inventointiprojekti.nimi,
+    	$inventoijat = DB::select('select inventointiprojekti_alue.id, inventointiprojekti_id, inventointiprojekti.nimi,
 							alue_id, kayttaja.etunimi, kayttaja.sukunimi, inventointipaiva, kenttapaiva, inventointiprojekti_alue.inventoija_id
 							from inventointiprojekti_alue
 							join kayttaja on inventointiprojekti_alue.inventoija_id = kayttaja.id
@@ -139,7 +139,7 @@ class Alue extends Model {
 							    group by inventointiprojekti_id, inventoija_id
 							)
 							and inventointiprojekti_alue.poistettu is null
-							order by inventointiprojekti_alue.id'), [$alueId, $inventointiprojektiId]);
+							order by inventointiprojekti_alue.id', [$alueId, $inventointiprojektiId]);
     	return $inventoijat;
     }
 

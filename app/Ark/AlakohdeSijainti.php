@@ -18,7 +18,7 @@ class AlakohdeSijainti extends Model {
 	public $timestamps = false;
 
 	public function getPropertiesAttribute() {
-		$alakohde = DB::select(DB::raw('select ark_kohde_alakohde.nimi, ark_kohde.ark_kohdelaji_id from ark_kohde_alakohde left join ark_kohde on ark_kohde.id = ark_kohde_alakohde.ark_kohde_id  where ark_kohde_alakohde.id = '.$this->ark_kohde_alakohde_id));
+		$alakohde = DB::select('select ark_kohde_alakohde.nimi, ark_kohde.ark_kohdelaji_id from ark_kohde_alakohde left join ark_kohde on ark_kohde.id = ark_kohde_alakohde.ark_kohde_id  where ark_kohde_alakohde.id = '.$this->ark_kohde_alakohde_id);
 		return array('nimi' => $alakohde[0]->nimi, 'ark_kohdelaji_id' => $alakohde[0]->ark_kohdelaji_id);
 	}
 
@@ -28,7 +28,7 @@ class AlakohdeSijainti extends Model {
 	}
 
 	public function getGeometryAttribute() {
-		$s = DB::select(DB::raw("select ST_AsText(ST_transform(ark_alakohde_sijainti.sijainti, ".Config::get('app.json_srid').")) from ark_alakohde_sijainti where ark_alakohde_sijainti.id = :id", ["id" => $this->id]), [$this->id]);
+		$s = DB::select("select ST_AsText(ST_transform(ark_alakohde_sijainti.sijainti, ".Config::get('app.json_srid').")) from ark_alakohde_sijainti where ark_alakohde_sijainti.id = :id", [$this->id]);
 
 		$splittedGeom = explode('(', $s[0]->st_astext);
 		$type = $splittedGeom[0];

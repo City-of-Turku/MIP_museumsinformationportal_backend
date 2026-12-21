@@ -82,7 +82,7 @@ class Reitti extends Model {
 
 	public function getGeometryAttribute() {
         // Palauttaa listan, jonka ensimmäinen rivi on haluamamme rivi
-	    $res = DB::select(DB::raw("select ST_AsGeoJSON(ST_transform(reitti.reitti, ".Config::get('app.json_srid').")) from reitti where reitti.id = :id", ["id" => $this->id]), [$this->id]);
+	    $res = DB::select("select ST_AsGeoJSON(ST_transform(reitti.reitti, ".Config::get('app.json_srid').")) from reitti where reitti.id = :id", [$this->id]);
 
 	    $geom = null;
 	    // Otetaan geometria

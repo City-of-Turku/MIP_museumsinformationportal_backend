@@ -24,12 +24,12 @@ class KohdeSijainti extends Model {
 	}
 
 	public function getPropertiesAttribute() {
-		$kohde = DB::select(DB::raw('select nimi, muinaisjaannostunnus, ark_kohdelaji_id from ark_kohde where id = '.$this->kohde_id));
+		$kohde = DB::select('select nimi, muinaisjaannostunnus, ark_kohdelaji_id from ark_kohde where id = '.$this->kohde_id);
 		return array('tuhoutunut' => $this->tuhoutunut, 'nimi' => $kohde[0]->nimi, 'id' => $this->kohde_id, 'muinaisjaannostunnus' => $kohde[0]->muinaisjaannostunnus, 'ark_kohdelaji_id' => $kohde[0]->ark_kohdelaji_id);
 	}
 
 	public function getGeometryAttribute() {
-		$s = DB::select(DB::raw("select ST_AsText(ST_transform(ark_kohde_sijainti.sijainti, ".Config::get('app.json_srid').")) from ark_kohde_sijainti where ark_kohde_sijainti.id = :id", ["id" => $this->id]), [$this->id]);
+		$s = DB::select("select ST_AsText(ST_transform(ark_kohde_sijainti.sijainti, ".Config::get('app.json_srid').")) from ark_kohde_sijainti where ark_kohde_sijainti.id = :id", [$this->id]);
 
 		$splittedGeom = explode('(', $s[0]->st_astext);
 		$type = $splittedGeom[0];
