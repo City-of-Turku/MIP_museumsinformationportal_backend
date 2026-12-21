@@ -938,6 +938,11 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
         return $this->salasana;
     }
 
+    public function getAuthPasswordName()
+    {
+        return 'salasana';
+    }
+
     public function getAuthIdentifierName()
     {
         return 'id';
