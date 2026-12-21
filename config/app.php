@@ -180,7 +180,6 @@ return [
     	//'PHPOpenSourceSaver\JWTAuth\Providers\LaravelServiceProvider', // JWT-Auth
     	//'Barryvdh\Cors\ServiceProvider', // CORS
     	Intervention\Image\ImageServiceProvider::class,
-        Fruitcake\Cors\CorsServiceProvider::class,
 
     ],
 
