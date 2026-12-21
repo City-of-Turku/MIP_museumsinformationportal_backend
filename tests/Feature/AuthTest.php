@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -19,6 +20,22 @@ class AuthTest extends TestCase
         $this->assertNotEmpty($response->json('data.properties.token'));
         $this->assertSame($user->id, $response->json('data.properties.kayttaja.id'));
         $this->assertNull($response->json('data.properties.kayttaja.salasana'));
+    }
+
+    public function test_login_works_when_password_hash_uses_another_cost(): void
+    {
+        $user = $this->makeUser('katselija', 'katselija');
+        $user->salasana = Hash::make(self::TEST_PASSWORD, ['rounds' => 5]);
+        $user->save();
+
+        $response = $this->postJson('/api/kayttaja/kirjaudu', [
+            'kayttajatunnus' => $user->sahkoposti,
+            'salasana' => self::TEST_PASSWORD,
+        ]);
+
+        $response->assertOk();
+        $this->assertNotEmpty($response->json('data.properties.token'));
+        $this->assertTrue(Hash::check(self::TEST_PASSWORD, $user->fresh()->salasana));
     }
 
     public function test_login_with_wrong_password_is_refused(): void
