@@ -509,6 +509,7 @@ Route::group(['middleware' => ['auth.jwt', 'setLocale']], function () {
 	Route::get("/loyto/materiaali/ensisijaiset/{id}",   "Ark\LoytoController@haeEnsisijaisetMateriaalit");
 	Route::post("/loyto/kori",         				    "Ark\LoytoController@kori"); // löytöjen haku koriin
 	Route::post("/loyto/kori/tilamuutos",               "Ark\LoytoController@koriTilamuutos"); // korin löytöjen tilan muutos
+	Route::post("/loyto/sijaintimuutos",                "Ark\LoytoController@sijaintimuutos"); // löytöjen vakituisen sijainnin muutos
 	Route::post("/loyto/",							    "Ark\LoytoController@store");
 	Route::get("/loyto/{id}/",						    "Ark\LoytoController@show");
 	Route::put("/loyto/{id}/",						    "Ark\LoytoController@update");
@@ -532,6 +533,7 @@ Route::group(['middleware' => ['auth.jwt', 'setLocale']], function () {
 	Route::get("/nayte/naytetyypit/{id}",               "Ark\NayteController@haeNaytetyypit");
 	Route::post("/nayte/kori",         				    "Ark\NayteController@kori"); // näytteiden haku koriin
 	Route::post("/nayte/kori/tilamuutos",               "Ark\NayteController@koriTilamuutos"); // korin näytteiden tilan muutos
+	Route::post("/nayte/sijaintimuutos",                "Ark\NayteController@sijaintimuutos"); // näytteiden vakituisen sijainnin muutos
 	Route::post("/nayte/",							    "Ark\NayteController@store");
 	Route::post("/nayte/alanumero/",   				    "Ark\NayteController@nayteAlanumero");
 	Route::get("/nayte/{id}/",						    "Ark\NayteController@show");

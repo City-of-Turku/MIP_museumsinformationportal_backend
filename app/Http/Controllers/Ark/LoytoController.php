@@ -917,6 +917,104 @@ class LoytoController extends Controller
     }
 
     /**
+     * 26841: Löytöjen vakituisen sijainnin muutos (korista tai yksittäiselle löydölle).
+     * Muuttaa vain vakituisen säilytystilan ja hyllypaikan (laatikko on liitetty frontissa
+     * hyllypaikkaan muodossa hylly.laatikko). Tilaa ja tilapäistä sijaintia ei muuteta.
+     * Jokaiselle löydölle luodaan "Sijainti muutettu" -tapahtuma, johon tallennetaan uusi ja
+     * edellinen sijainti.
+     */
+    public function sijaintimuutos(Request $request) {
+
+        /*
+         * Validointi
+         */
+        $validator = Validator::make($request->all(), [
+            'id_lista'                           => 'required|array|min:1',
+            'id_lista.*'                         => 'integer',
+            'properties.vakituinen_sailytystila' => 'required|string',
+            'properties.vakituinen_hyllypaikka'  => 'nullable|string',
+            'properties.kuvaus'                  => 'nullable|string'
+        ]);
+
+        if ($validator->fails()) {
+            MipJson::setGeoJsonFeature();
+            MipJson::addMessage(Lang::get('validation.custom.user_input_validation_failed'));
+            foreach($validator->errors()->all() as $error) {
+                MipJson::addMessage($error);
+            }
+            MipJson::setResponseStatus(Response::HTTP_BAD_REQUEST);
+            return MipJson::getJson();
+        }
+
+        $idLista = array_values(array_unique($request->input('id_lista')));
+        $sailytystila = $request->input('properties.vakituinen_sailytystila');
+        $hyllypaikka = $request->input('properties.vakituinen_hyllypaikka');
+        $kuvaus = $request->input('properties.kuvaus');
+
+        try {
+            DB::beginTransaction();
+            Utils::setDBUser();
+
+            $loydot = Loyto::getAll()->withLoytoIdLista($idLista)->get();
+
+            // Kaikkien pyydettyjen löytöjen pitää löytyä (getAll rajaa katselijan näkyvyyden)
+            if(count($loydot) != count($idLista)) {
+                DB::rollback();
+                MipJson::setGeoJsonFeature();
+                MipJson::addMessage(Lang::get('loyto.search_not_found'));
+                MipJson::setResponseStatus(Response::HTTP_NOT_FOUND);
+                return MipJson::getJson();
+            }
+
+            // Sama luontiaika kaikille tapahtumille, jotta tapahtumanäkymä listaa koko siirron
+            $luotu = \Carbon\Carbon::now()->toDateTimeString();
+            $tapahtumapaiva = \Carbon\Carbon::now()->toDateString();
+
+            foreach ($loydot as $loyto) {
+                if(!Kayttaja::voiMuuttaaSijaintia('ark_loyto', $loyto->id)) {
+                    DB::rollback();
+                    MipJson::setGeoJsonFeature();
+                    MipJson::addMessage(Lang::get('loyto.no_modify_permission') . " - " . $loyto->luettelointinumero);
+                    MipJson::setResponseStatus(Response::HTTP_FORBIDDEN);
+                    return MipJson::getJson();
+                }
+
+                $tapahtuma = self::uusiTapahtuma($loyto);
+                $tapahtuma->ark_loyto_tapahtuma_id = LoytoTapahtuma::SIJAINTI_MUUTETTU;
+                $tapahtuma->tapahtumapaivamaara = $tapahtumapaiva;
+                $tapahtuma->kuvaus = $kuvaus;
+                $tapahtuma->luotu = $luotu;
+                $tapahtuma->edellinen_sailytystila = $loyto->vakituinen_sailytystila;
+                $tapahtuma->edellinen_hyllypaikka = $loyto->vakituinen_hyllypaikka;
+                $tapahtuma->vakituinen_sailytystila = $sailytystila;
+                $tapahtuma->vakituinen_hyllypaikka = $hyllypaikka;
+
+                // Sijainti kirjoitetaan aina kokonaisuutena: tyhjä hyllypaikka tyhjentää vanhan,
+                // jotta uudelle säilytystilalle ei jää vanhan varaston hyllypaikkaa.
+                $loyto->vakituinen_sailytystila = $sailytystila;
+                $loyto->vakituinen_hyllypaikka = $hyllypaikka;
+
+                $author_field = Loyto::UPDATED_BY;
+                $loyto->$author_field = Auth::user()->id;
+                $loyto->update();
+
+                $tapahtuma->save();
+            }
+
+            DB::commit();
+            MipJson::addMessage(Lang::get('loyto.location_change_success'));
+        } catch(Exception $e) {
+            DB::rollback();
+            Log::error('Löytöjen sijainnin muutos epäonnistui: ' . $e->getMessage());
+            MipJson::setGeoJsonFeature();
+            MipJson::addMessage(Lang::get('loyto.location_change_failed'));
+            MipJson::setResponseStatus(Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return MipJson::getJson();
+    }
+
+    /**
      * Hakee materiaalikoodin ja sen ensisijaiset materiaalit
      */
     public function haeEnsisijaisetMateriaalit($id) {

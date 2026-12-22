@@ -731,6 +731,104 @@ class NayteController extends Controller
     }
 
     /**
+     * 26841: Näytteiden vakituisen sijainnin muutos (korista tai yksittäiselle näytteelle).
+     * Muuttaa vain vakituisen säilytystilan ja hyllypaikan (laatikko on liitetty frontissa
+     * hyllypaikkaan muodossa hylly.laatikko). Tilaa ja tilapäistä sijaintia ei muuteta.
+     * Jokaiselle näytteelle luodaan "Sijainti muutettu" -tapahtuma, johon tallennetaan uusi ja
+     * edellinen sijainti.
+     */
+    public function sijaintimuutos(Request $request) {
+
+        /*
+         * Validointi
+         */
+        $validator = Validator::make($request->all(), [
+            'id_lista'                           => 'required|array|min:1',
+            'id_lista.*'                         => 'integer',
+            'properties.vakituinen_sailytystila' => 'required|string',
+            'properties.vakituinen_hyllypaikka'  => 'nullable|string',
+            'properties.kuvaus'                  => 'nullable|string'
+        ]);
+
+        if ($validator->fails()) {
+            MipJson::setGeoJsonFeature();
+            MipJson::addMessage(Lang::get('validation.custom.user_input_validation_failed'));
+            foreach($validator->errors()->all() as $error) {
+                MipJson::addMessage($error);
+            }
+            MipJson::setResponseStatus(Response::HTTP_BAD_REQUEST);
+            return MipJson::getJson();
+        }
+
+        $idLista = array_values(array_unique($request->input('id_lista')));
+        $sailytystila = $request->input('properties.vakituinen_sailytystila');
+        $hyllypaikka = $request->input('properties.vakituinen_hyllypaikka');
+        $kuvaus = $request->input('properties.kuvaus');
+
+        try {
+            DB::beginTransaction();
+            Utils::setDBUser();
+
+            $naytteet = Nayte::getAll()->withNayteIdLista($idLista)->get();
+
+            // Kaikkien pyydettyjen näytteiden pitää löytyä (getAll rajaa katselijan näkyvyyden)
+            if(count($naytteet) != count($idLista)) {
+                DB::rollback();
+                MipJson::setGeoJsonFeature();
+                MipJson::addMessage(Lang::get('nayte.search_not_found'));
+                MipJson::setResponseStatus(Response::HTTP_NOT_FOUND);
+                return MipJson::getJson();
+            }
+
+            // Sama luontiaika kaikille tapahtumille, jotta tapahtumanäkymä listaa koko siirron
+            $luotu = \Carbon\Carbon::now()->toDateTimeString();
+            $tapahtumapaiva = \Carbon\Carbon::now()->toDateString();
+
+            foreach ($naytteet as $nayte) {
+                if(!Kayttaja::voiMuuttaaSijaintia('ark_nayte', $nayte->id)) {
+                    DB::rollback();
+                    MipJson::setGeoJsonFeature();
+                    MipJson::addMessage(Lang::get('nayte.no_modify_permission') . " - " . $nayte->luettelointinumero);
+                    MipJson::setResponseStatus(Response::HTTP_FORBIDDEN);
+                    return MipJson::getJson();
+                }
+
+                $tapahtuma = self::uusiTapahtuma($nayte);
+                $tapahtuma->ark_nayte_tapahtuma_id = NayteTapahtuma::SIJAINTI_MUUTETTU;
+                $tapahtuma->tapahtumapaivamaara = $tapahtumapaiva;
+                $tapahtuma->kuvaus = $kuvaus;
+                $tapahtuma->luotu = $luotu;
+                $tapahtuma->edellinen_sailytystila = $nayte->vakituinen_sailytystila;
+                $tapahtuma->edellinen_hyllypaikka = $nayte->vakituinen_hyllypaikka;
+                $tapahtuma->vakituinen_sailytystila = $sailytystila;
+                $tapahtuma->vakituinen_hyllypaikka = $hyllypaikka;
+
+                // Sijainti kirjoitetaan aina kokonaisuutena: tyhjä hyllypaikka tyhjentää vanhan,
+                // jotta uudelle säilytystilalle ei jää vanhan varaston hyllypaikkaa.
+                $nayte->vakituinen_sailytystila = $sailytystila;
+                $nayte->vakituinen_hyllypaikka = $hyllypaikka;
+
+                $author_field = Nayte::UPDATED_BY;
+                $nayte->$author_field = Auth::user()->id;
+                $nayte->update();
+
+                $tapahtuma->save();
+            }
+
+            DB::commit();
+            MipJson::addMessage(Lang::get('nayte.location_change_success'));
+        } catch(Exception $e) {
+            DB::rollback();
+            Log::error('Näytteiden sijainnin muutos epäonnistui: ' . $e->getMessage());
+            MipJson::setGeoJsonFeature();
+            MipJson::addMessage(Lang::get('nayte.location_change_failed'));
+            MipJson::setResponseStatus(Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return MipJson::getJson();
+    }
+
+    /**
      * Hakee seuraavan vapaan juoksevan näytteen numeron per tutkimus. (ark_nayte.alanumero)
      */
     public function nayteAlanumero(Request $request) {

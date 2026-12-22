@@ -19,5 +19,6 @@ class LoytoTapahtuma extends Model
     const LUETTELOITU = 1;
     const VAIHDETTU_LUETTELOINTINUMERO = 5;
     const LOYDETTY = 6;
+    const SIJAINTI_MUUTETTU = 13; // 26841, migraatio 2026_12_21_100200
 
 }

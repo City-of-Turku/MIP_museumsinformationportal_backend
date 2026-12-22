@@ -614,6 +614,21 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 	}
 
 	/*
+	 * 26841: Saako käyttäjä muuttaa löydön tai näytteen vakituista sijaintia.
+	 * $entiteetti = 'ark_loyto' tai 'ark_nayte', $id = löydön tai näytteen id.
+	 * Pääkäyttäjä, tutkija ja museomestari saavat muuttaa kaikkien löytöjen ja näytteiden sijaintia,
+	 * joten heille ei tehdä raskasta tutkimuskohtaista oikeushakua.
+	 * Muut (esim. tutkimukseen lisätty katselija) tarvitsevat muokkausoikeuden.
+	 */
+	public static function voiMuuttaaSijaintia($entiteetti, $id) {
+		if(in_array(Auth::user()->ark_rooli, ['pääkäyttäjä', 'tutkija', 'museomestari'])) {
+			return true;
+		}
+		$permissions = self::getPermissionsByEntity('arkeologia', $entiteetti, $id);
+		return $permissions['muokkaus'] == true;
+	}
+
+	/*
 	 * Palautetaan tietyn entiteetin oikeudet
 	 */
 	public static function getPermissionsByEntity($section, $entity, $id) {
@@ -762,6 +777,9 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 			        if(Auth::user()->ark_rooli == 'tutkija' || Auth::user()->ark_rooli == 'pääkäyttäjä'){
 			            return self::allPermissions();
 			        }
+			        else if(Auth::user()->ark_rooli == 'museomestari'){
+			            return self::katseluPermissions();
+			        }
 			        else{
 			            return self::noPermissions();
 			        }
@@ -771,6 +789,9 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 			    if($tiedostokasittely){
 			        if(Auth::user()->ark_rooli == 'tutkija' || Auth::user()->ark_rooli == 'pääkäyttäjä'){
 			            return self::allPermissions();
+			        }
+			        else if(Auth::user()->ark_rooli == 'museomestari'){
+			            return self::katseluPermissions();
 			        }
 			        else{
 			            return self::noPermissions();
@@ -895,6 +916,16 @@ class Kayttaja extends Model implements JWTSubject, Authenticatable {
 	private static function noPermissions() {
 		return array(
 			"katselu" 	=> false,
+			"luonti"	=> false,
+			"muokkaus" 	=> false,
+			"poisto" 	=> false
+		);
+	}
+
+	// 26841: museomestari näkee kuten tutkija, mutta ei luo, muokkaa eikä poista
+	private static function katseluPermissions() {
+		return array(
+			"katselu" 	=> true,
 			"luonti"	=> false,
 			"muokkaus" 	=> false,
 			"poisto" 	=> false

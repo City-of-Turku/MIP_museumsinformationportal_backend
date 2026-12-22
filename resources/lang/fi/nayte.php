@@ -11,5 +11,7 @@ return [
     'too_many_found'        => 'Tarkenna hakua.',
     'status_change_success' => 'Näytteiden tilan muutos onnistui.',
     'status_change_failed'  => 'Näytteiden tilan muutos epäonnistui.',
-    'no_modify_permission'  => 'Ei muokkausoikeutta näytteeseen'
+    'no_modify_permission'  => 'Ei muokkausoikeutta näytteeseen',
+    'location_change_success' => 'Näytteiden sijainnin muutos onnistui.',
+    'location_change_failed'  => 'Näytteiden sijainnin muutos epäonnistui.'
 ];

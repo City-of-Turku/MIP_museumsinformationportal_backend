@@ -11,5 +11,7 @@ return [
     'too_many_found'	    => 'Several samples found.',
     'status_change_success' => 'Sample status change succesfull.',
     'status_change_failed'  => 'Sample status change failed.',
-    'no_modify_permission'  => 'No modify permission for sample'
+    'no_modify_permission'  => 'No modify permission for sample',
+    'location_change_success' => 'Sample location change successful.',
+    'location_change_failed'  => 'Sample location change failed.'
 ];

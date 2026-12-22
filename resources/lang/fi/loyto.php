@@ -14,5 +14,7 @@ return [
     'list_number_changed'   => 'Luettelointinumeron vaihto onnistui',
     'list_number_failed'    => 'Luettelointinumeron vaihto epäonnistui',
     'list_number_failed_no_tkm' => 'Luettelointinumeron vaihto epäonnistui - Kokoelman pitää olla TKM.',
-    'no_modify_permission'  => 'Ei muokkausoikeutta löytöön'
+    'no_modify_permission'  => 'Ei muokkausoikeutta löytöön',
+    'location_change_success' => 'Löytöjen sijainnin muutos onnistui.',
+    'location_change_failed'  => 'Löytöjen sijainnin muutos epäonnistui.'
 ];
