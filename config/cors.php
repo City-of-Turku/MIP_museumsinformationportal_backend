@@ -11,7 +11,7 @@ return [
 	 * jotta CORS ongelmaa ei tule.
      */
 
-    'paths' => [],
+    'paths' => ['api/*'],
 
     /*
      * Matches the request method. `[*]` allows all methods.
