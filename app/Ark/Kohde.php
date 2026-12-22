@@ -121,7 +121,14 @@ class Kohde extends Model {
 	public function scopeWithOrderBy($query, $bbox=null, $order_field=null, $order_direction=null) {
 		// Sijainti ei ole sijainti-kentässä, vaan ark_kohde_sijainti taulussa (mahdollisesti useita rivejä)
 		if ($order_field == "bbox_center" && !is_null($bbox)) {
-			return $query->orderByRaw(MipGis::getGeometryFieldOrderByBoundingBoxCenterString("ark_kohde_sijainti.sijainti", $bbox));
+			$etaisyys_sql  = "( select kohde_id, ";
+			$etaisyys_sql .= "  min(".MipGis::getGeometryFieldDistanceToBoundingBoxCenterString("ark_kohde_sijainti.sijainti", $bbox).") as bbox_etaisyys ";
+			$etaisyys_sql .= "  from ark_kohde_sijainti ";
+			$etaisyys_sql .= "  group by kohde_id ";
+			$etaisyys_sql .= ") as kohde_bbox_etaisyys ";
+
+			$query->leftJoin(DB::raw($etaisyys_sql), 'ark_kohde.id', '=', 'kohde_bbox_etaisyys.kohde_id');
+			return $query->orderBy('kohde_bbox_etaisyys.bbox_etaisyys', 'asc')->orderBy('ark_kohde.id', 'asc');
 		}
 
 		$order_table = "ark_kohde";
@@ -334,13 +341,21 @@ class Kohde extends Model {
 	 * @since 1.0
 	 */
 	public function scopeWithBoundingBox($query, $bbox) {
-	    $query->leftJoin('ark_kohde_sijainti', 'ark_kohde.id', '=', 'ark_kohde_sijainti.kohde_id');
-	    return $query->whereRaw(MipGis::getGeometryFieldBoundingBoxQueryWhereStringFromAreaAndPoint("ark_kohde_sijainti.sijainti", "ark_kohde_sijainti.sijainti", $bbox));
+	    return $query->whereExists(function($q) use ($bbox) {
+	        $q->select(DB::raw(1))
+	        ->from('ark_kohde_sijainti')
+	        ->whereColumn('ark_kohde_sijainti.kohde_id', 'ark_kohde.id')
+	        ->whereRaw(MipGis::getGeometryFieldBoundingBoxQueryWhereStringFromAreaAndPoint("ark_kohde_sijainti.sijainti", "ark_kohde_sijainti.sijainti", $bbox));
+	    });
 	}
 
 	public function scopeWithPolygon($query, $polygon) {
-	    $query->leftJoin('ark_kohde_sijainti', 'ark_kohde.id', '=', 'ark_kohde_sijainti.kohde_id');
-	    return $query->whereRaw(MipGis::getGeometryFieldPolygonQueryWhereString($polygon, "ark_kohde_sijainti.sijainti", "ark_kohde_sijainti.sijainti"));
+	    return $query->whereExists(function($q) use ($polygon) {
+	        $q->select(DB::raw(1))
+	        ->from('ark_kohde_sijainti')
+	        ->whereColumn('ark_kohde_sijainti.kohde_id', 'ark_kohde.id')
+	        ->whereRaw(MipGis::getGeometryFieldPolygonQueryWhereString($polygon, "ark_kohde_sijainti.sijainti", "ark_kohde_sijainti.sijainti"));
+	    });
 	}
 
 	/**

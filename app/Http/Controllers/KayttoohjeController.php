@@ -18,16 +18,9 @@ class KayttoohjeController extends Controller {
 			throw new Exception("Getting report file failed: ".$res->getStatusCode()." : ".$res->getReasonPhrase());
 		}
 		
-		$ohje =  $res->getBody();	
-		
-		header('Cache-Control: must-revalidate');
-		header('Pragma: public');
-		header('Content-Description: File Transfer');
-		header('Content-Disposition: attachment; filename=ohje.pdf');
-		header('Content-Transfer-Encoding: binary');
-		header('Content-Length: ' . strlen($ohje));
-		header('Content-Type: application/pdf');
-		
-		return $ohje;
+		return response((string) $res->getBody(), 200, [
+			'Content-Type' => 'application/pdf',
+			'Content-Disposition' => 'attachment; filename="ohje.pdf"',
+		]);
 	}	
 }

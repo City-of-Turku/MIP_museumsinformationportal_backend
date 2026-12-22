@@ -191,15 +191,23 @@ class Tutkimus extends Model
     //Log::debug("withBoundingBox");
     //Log::debug($bbox);
 
-        $query->leftJoin('ark_tutkimusalue', 'ark_tutkimus.id', '=', 'ark_tutkimusalue.ark_tutkimus_id');
-        $query->whereNull('ark_tutkimusalue.poistettu');
-        return $query->whereRaw(MipGis::getGeometryFieldBoundingBoxQueryWhereStringFromAreaAndPoint("ark_tutkimusalue.sijainti", "ark_tutkimusalue.sijainti_piste", $bbox));
+        return $query->whereExists(function($q) use ($bbox) {
+            $q->select(DB::raw(1))
+            ->from('ark_tutkimusalue')
+            ->whereColumn('ark_tutkimusalue.ark_tutkimus_id', 'ark_tutkimus.id')
+            ->whereNull('ark_tutkimusalue.poistettu')
+            ->whereRaw(MipGis::getGeometryFieldBoundingBoxQueryWhereStringFromAreaAndPoint("ark_tutkimusalue.sijainti", "ark_tutkimusalue.sijainti_piste", $bbox));
+        });
     }
 
     public function scopeWithPolygon($query, $polygon) {
-        $query->leftJoin('ark_tutkimusalue', 'ark_tutkimus.id', '=', 'ark_tutkimusalue.ark_tutkimus_id');
-        $query->whereNull('ark_tutkimusalue.poistettu');
-        return $query->whereRaw(MipGis::getGeometryFieldPolygonQueryWhereString($polygon, "ark_tutkimusalue.sijainti", "ark_tutkimusalue.sijainti_piste"));
+        return $query->whereExists(function($q) use ($polygon) {
+            $q->select(DB::raw(1))
+            ->from('ark_tutkimusalue')
+            ->whereColumn('ark_tutkimusalue.ark_tutkimus_id', 'ark_tutkimus.id')
+            ->whereNull('ark_tutkimusalue.poistettu')
+            ->whereRaw(MipGis::getGeometryFieldPolygonQueryWhereString($polygon, "ark_tutkimusalue.sijainti", "ark_tutkimusalue.sijainti_piste"));
+        });
     }
 
     /**
@@ -283,7 +291,16 @@ class Tutkimus extends Model
 
         // Sijainti ei ole sijainti-kentässä, vaan ark_tutkimusalue_sijainti taulussa (mahdollisesti useita rivejä)
         if ($jarjestys_kentta == "bbox_center" && !is_null($bbox)) {
-            return $query->orderByRaw(MipGis::getGeometryFieldOrderByBoundingBoxAreaAndPointCenterString("ark_tutkimusalue.sijainti", "ark_tutkimusalue.sijainti_piste", $bbox));
+            $etaisyys_sql  = "( select ark_tutkimus_id, ";
+            $etaisyys_sql .= "  min(least(".MipGis::getGeometryFieldDistanceToBoundingBoxCenterString("ark_tutkimusalue.sijainti", $bbox).", ";
+            $etaisyys_sql .= "  ".MipGis::getGeometryFieldDistanceToBoundingBoxCenterString("ark_tutkimusalue.sijainti_piste", $bbox).")) as bbox_etaisyys ";
+            $etaisyys_sql .= "  from ark_tutkimusalue ";
+            $etaisyys_sql .= "  where poistettu is null ";
+            $etaisyys_sql .= "  group by ark_tutkimus_id ";
+            $etaisyys_sql .= ") as tutkimus_bbox_etaisyys ";
+
+            $query->leftJoin(DB::raw($etaisyys_sql), 'ark_tutkimus.id', '=', 'tutkimus_bbox_etaisyys.ark_tutkimus_id');
+            return $query->orderBy('tutkimus_bbox_etaisyys.bbox_etaisyys', 'asc')->orderBy('ark_tutkimus.id', 'asc');
         }
 
         //todo muut kentät

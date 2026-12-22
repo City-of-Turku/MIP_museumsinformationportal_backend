@@ -12,6 +12,7 @@ use App\Rak\InventointiprojektiKiinteisto;
 use App\Rak\Katetyyppi;
 use App\Rak\Kattotyyppi;
 use App\Rak\Kayttotarkoitus;
+use App\Rak\Kiinteisto;
 use App\Rak\Kuntotyyppi;
 use App\Rak\Kuva;
 use App\Rak\Perustustyyppi;
@@ -1266,7 +1267,8 @@ class RakennusController extends Controller {
 		}
 
 		$validator = Validator::make($request->all(), [
-				'kiinteistotunnus'			=> 'required|exists:kiinteisto,kiinteistotunnus',
+				'kiinteistotunnus'			=> 'required',
+				'palstanumero'				=> 'nullable|integer',
 		]);
 
 		if ($validator->fails()) {
@@ -1290,31 +1292,53 @@ class RakennusController extends Controller {
 				return MipJson::getJson();
 			}
 
+			$kiinteistotunnus = $request->kiinteistotunnus;
+			$palstanumero = $request->palstanumero;
+
+			$query = Kiinteisto::where('kiinteistotunnus', $kiinteistotunnus);
+			if($palstanumero === null) {
+				$query->whereNull('palstanumero');
+			} else {
+				$query->where('palstanumero', $palstanumero);
+			}
+			$kiinteistot = $query->get();
+
+			// Tunnuksen ainoa kiinteistö kelpaa ilman palstanumeroa
+			if($kiinteistot->isEmpty() && $palstanumero === null) {
+				$kaikki = Kiinteisto::where('kiinteistotunnus', $kiinteistotunnus)->get();
+				if($kaikki->count() === 1) {
+					$kiinteistot = $kaikki;
+				}
+			}
+
+			if($kiinteistot->isEmpty()) {
+				MipJson::setGeoJsonFeature();
+				MipJson::setResponseStatus(Response::HTTP_NOT_FOUND);
+				MipJson::addMessage(Lang::get('kiinteisto.search_not_found'));
+				return MipJson::getJson();
+			}
+
+			if($kiinteistot->count() > 1) {
+				MipJson::setGeoJsonFeature();
+				MipJson::setResponseStatus(Response::HTTP_NOT_FOUND);
+				MipJson::addMessage(Lang::get('kiinteisto.too_many_found'));
+				return MipJson::getJson();
+			}
+
+			$kiinteisto = $kiinteistot->first();
+
+			if($kiinteisto->id == $entity->kiinteisto_id) {
+				MipJson::setGeoJsonFeature();
+				MipJson::setResponseStatus(Response::HTTP_BAD_REQUEST);
+				MipJson::addMessage(Lang::get('kiinteisto.move_same_estate'));
+				return MipJson::getJson();
+			}
+
 			// wrap the operations into a transaction
 			DB::beginTransaction();
 			Utils::setDBUser();
 
 			try {
-
-				if($request->palstanumero) {
-					$kiinteisto = DB::table('kiinteisto')->where('kiinteistotunnus', $request->kiinteistotunnus)->where('palstanumero', $request->palstanumero)->get();
-				} else {
-					$kiinteisto = DB::table('kiinteisto')->where('kiinteistotunnus', $request->kiinteistotunnus)->get();
-				}
-
-				if(!$kiinteisto) {
-					MipJson::setGeoJsonFeature();
-					MipJson::setResponseStatus(Response::HTTP_NOT_FOUND);
-					MipJson::addMessage(Lang::get('kiinteisto.search_not_found'));
-					return MipJson::getJson();
-				} else if(count($kiinteisto) > 1) {
-					MipJson::setGeoJsonFeature();
-					MipJson::setResponseStatus(Response::HTTP_NOT_FOUND);
-					MipJson::addMessage(Lang::get('kiinteisto.too_many_found'));
-					return MipJson::getJson();
-				}
-
-				$kiinteisto = $kiinteisto[0];
 
 				$entity->kiinteisto_id = $kiinteisto->id;
 
