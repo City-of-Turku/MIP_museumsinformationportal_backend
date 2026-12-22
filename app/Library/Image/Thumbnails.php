@@ -9,6 +9,7 @@ use InvalidArgumentException;
 
 class Thumbnails
 {
+    // Largest first: each size is scaled from the previous one.
     private const SIZES = ['large', 'medium', 'small', 'tiny'];
 
     public static function manager(): ImageManager
@@ -24,13 +25,12 @@ class Thumbnails
 
     public static function create(string $sourcePath, string $dir, string $baseName): void
     {
-        $manager = self::manager();
+        $image = self::manager()->decodePath($sourcePath);
 
         foreach (self::SIZES as $size) {
             $px = intval(explode(',', config("app.image_thumb_$size"))[0]);
 
-            $manager->decodePath($sourcePath)
-                ->scaleDown($px, $px)
+            $image->scaleDown($px, $px)
                 ->save($dir . $baseName . '_' . strtoupper($size) . '.jpg', quality: 90);
         }
     }
