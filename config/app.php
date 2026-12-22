@@ -179,8 +179,6 @@ return [
         //Barryvdh\Cors\ServiceProvider::class,
     	//'PHPOpenSourceSaver\JWTAuth\Providers\LaravelServiceProvider', // JWT-Auth
     	//'Barryvdh\Cors\ServiceProvider', // CORS
-    	Intervention\Image\ImageServiceProvider::class,
-        Fruitcake\Cors\CorsServiceProvider::class,
 
     ],
 
@@ -235,7 +233,6 @@ return [
 
         //'JWTAuth' => PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth::class,
     	//'JWTFactory' => PHPOpenSourceSaver\JWTAuth\Facades\JWTFactory::class,
-    	'Image' => Intervention\Image\Facades\Image::class,
 
     ],
 

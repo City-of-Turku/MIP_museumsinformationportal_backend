@@ -12,6 +12,7 @@ use App\Rak\Porrashuone;
 use App\Rak\Alue;
 use App\Kyla;
 use App\Rak\Suunnittelija;
+use App\Library\Image\Thumbnails;
 use App\Library\String\MipJson;
 use App\Utils;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,6 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Exception;
 use Illuminate\Support\Facades\File;
-use Intervention\Image\Facades\Image;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Response;
@@ -228,56 +228,7 @@ class KuvaController extends Controller {
 
 	    			$entity->save();
 
-	    			$thumb_extension = 'jpg';
-
-
-    				/*
-	    			 * Create thumbnails
-						 * TODO: Tee järkevämmäksi.
-	    			 */
-	    			//Large
-	    			$img = Image::make($file_fullname)->encode('jpg');
-						try {
-							$img->orientate();
-						} catch (Exception $e) {
-							// Log for details
-							Log::debug($e);
-						}
-	    			$img_large = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_large'))[0]));
-	    			$img_large->save($file_path.$file_name."_LARGE.".$thumb_extension);
-
-	    			//Medium
-	    			$img = Image::make($file_fullname)->encode('jpg');
-						try {
-							$img->orientate();
-						} catch (Exception $e) {
-							// Log for details
-							Log::debug($e);
-						}
-	    			$img_medium = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_medium'))[0]));
-	    			$img_medium->save($file_path.$file_name."_MEDIUM.".$thumb_extension);
-
-	    			//Small
-	    			$img = Image::make($file_fullname)->encode('jpg');
-						try {
-							$img->orientate();
-						} catch (Exception $e) {
-							// Log for details
-							Log::debug($e);
-						}
-    				$img_small = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_small'))[0]));
-    				$img_small->save($file_path.$file_name."_SMALL.".$thumb_extension);
-
-    				//Tiny
-    				$img = Image::make($file_fullname)->encode('jpg');
-						try {
-							$img->orientate();
-						} catch (Exception $e) {
-							// Log for details
-							Log::debug($e);
-						}
-    				$img_tiny = Kuva::createThumbnail($img, intval(explode(",",config('app.image_thumb_tiny'))[0]));
-    				$img_tiny->save($file_path.$file_name."_TINY.".$thumb_extension);
+	    			Thumbnails::create($file_fullname, $file_path, $file_name);
 
 
 

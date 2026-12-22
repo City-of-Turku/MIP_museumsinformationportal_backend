@@ -356,26 +356,6 @@ class ArkKuva extends Model {
         });
     }
 
-    public static function createThumbnail($img, $size) {
-        $width = $img->width();
-        $height = $img->height();
-        $newWidth = 0;
-        $newHeight = 0;
-        if($width >= $height) {
-            $newWidth = $size;
-            $newHeight = $height*$size/$width;
-        } else {
-            $newHeight = $size;
-            $newWidth = $width*$size/$height;
-        }
-
-        $img->resize($newWidth, $newHeight, function($constraint) {
-            $constraint->upsize();
-        });
-
-            return $img;
-    }
-
 	public function luoja() {
 	    return $this->belongsTo('App\Kayttaja', 'luoja');
 	}
@@ -666,7 +646,7 @@ class ArkKuva extends Model {
 	}
 
 	public static function tutkimus($kuvaId) {
-	    return Tutkimus::on()->fromQuery(DB::raw('select t.*
+	    return Tutkimus::on()->fromQuery('select t.*
 				from ark_kuva k
 				left join ark_kuva_loyto kl on kl.ark_kuva_id = k.id
 				left join ark_kuva_nayte kn on kn.ark_kuva_id = k.id
@@ -677,7 +657,7 @@ class ArkKuva extends Model {
 				left join ark_tutkimusalue ta on ta.id = ty.ark_tutkimusalue_id
 				left join ark_tutkimus t on (t.id = ta.ark_tutkimus_id or t.id = k.ark_tutkimus_id)
 				where k.id = :kuvaId
-				and k.poistettu is null;'), array('kuvaId' => $kuvaId));
+				and k.poistettu is null;', array('kuvaId' => $kuvaId));
 	}
 
 	public static function loytoTunnistekuva($loytoId) {

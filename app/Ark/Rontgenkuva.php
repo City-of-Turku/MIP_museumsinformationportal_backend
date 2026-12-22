@@ -136,20 +136,20 @@ class Rontgenkuva extends Model
     }
 
     public static function joinloyto($xray_id) {
-        return Loyto::on()->fromQuery(DB::raw('select l.*
+        return Loyto::on()->fromQuery('select l.*
                 from ark_rontgenkuva r
                 left join ark_rontgenkuva_loyto rl on rl.ark_rontgenkuva_id = r.id
                 left join ark_loyto l on rl.ark_loyto_id = l.id
                 where r.id = :rid
-                and r.poistettu is null;'), array('rid' => $xray_id));
+                and r.poistettu is null;', array('rid' => $xray_id));
     }
     public static function joinnayte($xray_id) {
-        return Nayte::on()->fromQuery(DB::raw('select n.*
+        return Nayte::on()->fromQuery('select n.*
                 from ark_rontgenkuva r
                 left join ark_rontgenkuva_nayte rn on rn.ark_rontgenkuva_id = r.id
                 left join ark_nayte n on rn.ark_nayte_id = n.id
                 where r.id = :rid
-                and r.poistettu is null;'), array('rid' => $xray_id));
+                and r.poistettu is null;', array('rid' => $xray_id));
     }
 
 

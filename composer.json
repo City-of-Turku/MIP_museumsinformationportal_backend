@@ -6,23 +6,20 @@
 	],
 	"license" : "GPL-3.0",
 	"require" : {
-		"php": "^8.1|^8.2|^8.3",
-		"doctrine/dbal": "^2.10",
-		"fideloper/proxy": "^4.0",
-		"fruitcake/laravel-cors": "^1.0",
+		"php": "^8.3",
 		"guzzlehttp/guzzle": "^7.0.1",
-		"intervention/image": "^2.5",
-		"laravel/framework": "^8.0",
-		"laravel/tinker": "^2.0",
-		"laravel/ui": "^3.0",
-		"php-open-source-saver/jwt-auth": "^1.2"
+		"intervention/image": "^4.0",
+		"laravel/framework": "^13.0",
+		"laravel/tinker": "^3.0",
+		"laravel/ui": "^4.0",
+		"php-open-source-saver/jwt-auth": "^2.0"
 	},
 	"require-dev" : {
-		"facade/ignition" : "^2.3.6",
-		"fzaninotto/faker" : "^1.4",
+		"fakerphp/faker" : "^1.23",
 		"mockery/mockery" : "^1.0",
-		"nunomaduro/collision" : "^5.0",
-		"phpunit/phpunit" : "^9.0"
+		"nunomaduro/collision" : "^8.6",
+		"phpunit/phpunit" : "^12.0",
+		"spatie/laravel-ignition" : "^2.0"
 	},
 	"config" : {
 		"optimize-autoloader" : true,
@@ -42,7 +39,7 @@
 			"Tests\\" : "tests/"
 		}
 	},
-	"minimum-stability" : "dev",
+	"minimum-stability" : "stable",
 	"prefer-stable" : true,
 	"scripts" : {
 		"post-autoload-dump" : [

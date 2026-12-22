@@ -155,7 +155,7 @@ class Kiinteisto extends Model {
     }
 
     public static function getWithinArvoalue($id) {
-        return Kiinteisto::on()->fromQuery( DB::raw("select k.*, ST_AsGeoJson(ST_transform(kiinteiston_sijainti, 4326)) as sijainti from kiinteisto k, arvoalue a where ST_Within(k.kiinteiston_sijainti, a.aluerajaus) and a.id = :arvoalue_id and k.poistettu is null"),
+        return Kiinteisto::on()->fromQuery( "select k.*, ST_AsGeoJson(ST_transform(kiinteiston_sijainti, 4326)) as sijainti from kiinteisto k, arvoalue a where ST_Within(k.kiinteiston_sijainti, a.aluerajaus) and a.id = :arvoalue_id and k.poistettu is null",
             array('arvoalue_id' => $id));
     }
 
@@ -249,7 +249,7 @@ class Kiinteisto extends Model {
     }
 
     public static function inventoijat($kiinteistoId, $inventointiprojektiId) {
-    	$inventoijat = DB::select(DB::raw('select inventointiprojekti_kiinteisto.id, inventointiprojekti_id, inventointiprojekti.nimi,
+    	$inventoijat = DB::select('select inventointiprojekti_kiinteisto.id, inventointiprojekti_id, inventointiprojekti.nimi,
 							kiinteisto_id, kayttaja.etunimi, kayttaja.sukunimi, inventointipaiva, kenttapaiva, inventointiprojekti_kiinteisto.inventoija_id
 							from inventointiprojekti_kiinteisto
 							join kayttaja on inventointiprojekti_kiinteisto.inventoija_id = kayttaja.id
@@ -263,7 +263,7 @@ class Kiinteisto extends Model {
 							    group by inventointiprojekti_id, inventoija_id
 							)
 							and inventointiprojekti_kiinteisto.poistettu is null
-							order by inventointiprojekti_kiinteisto.id'), [$kiinteistoId, $inventointiprojektiId]);
+							order by inventointiprojekti_kiinteisto.id', [$kiinteistoId, $inventointiprojektiId]);
     	return $inventoijat;
     }
 

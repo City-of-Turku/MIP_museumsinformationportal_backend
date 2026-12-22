@@ -963,10 +963,10 @@ class TutkimusController extends Controller
         foreach($properties->tutkimusalueet as $ta) {
             // Joko piste-sijanti tai alue
             if($ta->sijainti || $ta->sijainti_piste) {
-                $s = DB::select(DB::raw("select ST_AsText(ST_transform(ark_tutkimusalue.sijainti_piste, ".Config::get('app.json_srid').")) from ark_tutkimusalue where ark_tutkimusalue.id = :id", ["id" => $ta->id]), [$ta->id]);
+                $s = DB::select("select ST_AsText(ST_transform(ark_tutkimusalue.sijainti_piste, ".Config::get('app.json_srid').")) from ark_tutkimusalue where ark_tutkimusalue.id = :id", [$ta->id]);
                 $splittedGeom = explode('(', $s[0]->st_astext);
 
-                $sAlue = DB::select(DB::raw("select ST_AsText(ST_transform(ark_tutkimusalue.sijainti, ".Config::get('app.json_srid').")) from ark_tutkimusalue where ark_tutkimusalue.id = :id", ["id" => $ta->id]), [$ta->id]);
+                $sAlue = DB::select("select ST_AsText(ST_transform(ark_tutkimusalue.sijainti, ".Config::get('app.json_srid').")) from ark_tutkimusalue where ark_tutkimusalue.id = :id", [$ta->id]);
                 $splittedArea = explode('(', $sAlue[0]->st_astext);
 
                 if('POINT' == $splittedGeom[0]){

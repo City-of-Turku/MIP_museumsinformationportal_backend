@@ -21,6 +21,8 @@ class User extends Authenticatable implements JWTSubject
 	 */
 	protected $table = 'kayttaja';
 
+    protected $authPasswordName = 'salasana';
+
     /**
      * The attributes that are mass assignable.
      *

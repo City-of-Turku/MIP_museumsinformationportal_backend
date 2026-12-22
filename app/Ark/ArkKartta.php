@@ -262,13 +262,13 @@ class ArkKartta extends Model {
 	}
 
 	public static function isKarttanumeroUnique($kn, $nykyisenKartanId, $tutkimusId, $karttatyyppi) {
-	    $q = DB::select(DB::raw('select count(k.id)
+	    $q = DB::select('select count(k.id)
                                 from ark_kartta k
                                 where k.karttanumero = :kn
                                 and k.ark_tutkimus_id = :tId
                                 and k.tyyppi = :kt
                                 and k.poistettu is null
-                                and k.id != :nykyId;'), array('kn' => $kn, 'nykyId' => $nykyisenKartanId, 'tId' => $tutkimusId, 'kt' => $karttatyyppi));
+                                and k.id != :nykyId;', array('kn' => $kn, 'nykyId' => $nykyisenKartanId, 'tId' => $tutkimusId, 'kt' => $karttatyyppi));
 	    if(sizeof($q) > 0) {
 	        if($q[0]->count ==  0) {
 	            return true;
@@ -279,7 +279,7 @@ class ArkKartta extends Model {
 	}
 
 	public static function tutkimus($karttaId) {
-	    return Tutkimus::on()->fromQuery(DB::raw('select t.*
+	    return Tutkimus::on()->fromQuery('select t.*
                                             from ark_kartta k
                                             left join ark_kartta_loyto kl on kl.ark_kartta_id = k.id
                                             left join ark_kartta_nayte kn on kn.ark_kartta_id = k.id
@@ -289,7 +289,7 @@ class ArkKartta extends Model {
                                             left join ark_tutkimusalue ta on (ta.id = ty.ark_tutkimusalue_id or ta.id = l.ark_tutkimusalue_id)
                                             left join ark_tutkimus t on t.id = ta.ark_tutkimus_id
                                             where k.id = :karttaId
-                                            and k.poistettu is null;'), array('karttaId' => $karttaId));
+                                            and k.poistettu is null;', array('karttaId' => $karttaId));
 	}
 
 }

@@ -133,7 +133,7 @@ class Arvoalue extends Model {
     }
 
     public static function inventoijat($arvoalueId, $inventointiprojektiId) {
-    	$inventoijat = DB::select(DB::raw('select inventointiprojekti_arvoalue.id, inventointiprojekti_id, inventointiprojekti.nimi,
+    	$inventoijat = DB::select('select inventointiprojekti_arvoalue.id, inventointiprojekti_id, inventointiprojekti.nimi,
 							arvoalue_id, kayttaja.etunimi, kayttaja.sukunimi, inventointipaiva, kenttapaiva, inventointiprojekti_arvoalue.inventoija_id
 							from inventointiprojekti_arvoalue
 							join kayttaja on inventointiprojekti_arvoalue.inventoija_id = kayttaja.id
@@ -147,7 +147,7 @@ class Arvoalue extends Model {
 							    group by inventointiprojekti_id, inventoija_id
 							)
 							and inventointiprojekti_arvoalue.poistettu is null
-							order by inventointiprojekti_arvoalue.id'), [$arvoalueId, $inventointiprojektiId]);
+							order by inventointiprojekti_arvoalue.id', [$arvoalueId, $inventointiprojektiId]);
     	return $inventoijat;
     }
 
