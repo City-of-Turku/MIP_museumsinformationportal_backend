@@ -48,7 +48,7 @@ order by kt.numero, k.karttanumero]]>
 					<textFieldExpression><![CDATA[$F{kohde_nimi} != null ? $F{kohde_nimi} + "; " + $F{tutkimus_nimi} : $F{tutkimus_nimi}]]></textFieldExpression>
 				</textField>
 				<textField isStretchWithOverflow="true" isBlankWhenNull="true">
-					<reportElement mode="Opaque" x="0" y="20" width="555" height="20" backcolor="#CCCCCC" uuid="c6f3141b-05ad-431b-abaa-3bda6dccc8bc"/>
+					<reportElement positionType="Float" mode="Opaque" x="0" y="20" width="555" height="20" backcolor="#CCCCCC" uuid="c6f3141b-05ad-431b-abaa-3bda6dccc8bc"/>
 					<textElement>
 						<font size="14"/>
 					</textElement>
