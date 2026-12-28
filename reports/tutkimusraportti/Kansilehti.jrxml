@@ -24,20 +24,26 @@ and atk.kappale = 'kansilehti']]>
 	<parameter name="MIP_BACKEND_URL" class="java.lang.String"/>
 	<parameter name="ORGANISATION_NAME" class="java.lang.String"/>
 	<queryString>
-		<![CDATA[select tr.id, raportti_luoja.etunimi, raportti_luoja.sukunimi, t.nimi as tutkimus_nimi, kkk.kunta, kkk.kyla, k.nimi as kohde_nimi, tl.nimi_fi as laji
+		<![CDATA[select tr.id, raportti_luoja.etunimi, raportti_luoja.sukunimi, t.nimi as tutkimus_nimi, kkk.kunta, kkk.kyla, kohteet.kohde_nimi, tl.nimi_fi as laji
 from ark_tutkimusraportti tr
 left join ark_tutkimus t on t.id = tr.ark_tutkimus_id
 left join ark_tutkimuslaji tl on tl.id = t.ark_tutkimuslaji_id
 left join kayttaja raportti_luoja on raportti_luoja.id = tr.luoja
-left join ark_kohde_tutkimus akt on akt.ark_tutkimus_id = t.id
-left join ark_kohde k on k.id = akt.ark_kohde_id
 left join (
-    select kkk.ark_kohde_id, string_agg(ku.nimi, ', ') as kunta, string_agg(ky.nimi, ', ') as kyla, string_agg(ku.nimi_se, ', ') as kunta_se, string_agg(ky.nimi_se, ', ') as kyla_se
-    from ark_kohde_kuntakyla kkk
-    left join kunta ku on kkk.kunta_id = ku.id
-    left join kyla ky on kkk.kyla_id = ky.id
-    group by kkk.ark_kohde_id
-) kkk on (kkk.ark_kohde_id = k.id)
+	select kt.ark_tutkimus_id, string_agg(ko.nimi, ', ' order by kt.id) as kohde_nimi
+	from ark_kohde_tutkimus kt
+	join ark_kohde ko on ko.id = kt.ark_kohde_id and ko.poistettu is null
+	group by kt.ark_tutkimus_id
+) kohteet on (kohteet.ark_tutkimus_id = t.id)
+left join (
+    select kt.ark_tutkimus_id, string_agg(distinct ku.nimi, ', ') as kunta, string_agg(distinct ky.nimi, ', ') as kyla
+    from ark_kohde_tutkimus kt
+    join ark_kohde ko on ko.id = kt.ark_kohde_id and ko.poistettu is null
+    join ark_kohde_kuntakyla kk on kk.ark_kohde_id = ko.id
+    left join kunta ku on ku.id = kk.kunta_id
+    left join kyla ky on ky.id = kk.kyla_id
+    group by kt.ark_tutkimus_id
+) kkk on (kkk.ark_tutkimus_id = t.id)
 where tr.id = $P{tutkimusraporttiId}]]>
 	</queryString>
 	<field name="id" class="java.lang.Long"/>

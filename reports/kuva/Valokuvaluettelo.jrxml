@@ -6,14 +6,18 @@
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="qa"/>
 	<parameter name="tutkimusId" class="java.lang.Long"/>
 	<queryString language="SQL">
-		<![CDATA[select k.luettelointinumero, k.kuvaus, k.kuvaussuunta, k.kuvaaja, t.nimi as tutkimus_nimi, kuva_lkm.lkm, k2.nimi as kohde_nimi, k.kuvauspvm, t.digikuva_paanumero,
+		<![CDATA[select k.luettelointinumero, k.kuvaus, k.kuvaussuunta, k.kuvaaja, t.nimi as tutkimus_nimi, kuva_lkm.lkm, kohteet.kohde_nimi, k.kuvauspvm, t.digikuva_paanumero,
 split_part(k.luettelointinumero, ':', 1) as paanumero, -- taman mukaan ei tarvi jarjestaa - kaikilla sama
 NULLIF(regexp_replace(split_part(k.luettelointinumero, ':', 2), '\D', '', 'g'), '')::numeric as valinumero,
 NULLIF(regexp_replace(split_part(k.luettelointinumero, ':', 3), '\D', '', 'g'), '')::numeric as juokseva
 from ark_kuva k
 left join ark_tutkimus t on t.id = k.ark_tutkimus_id 
-left join ark_kohde_tutkimus akt on akt.ark_tutkimus_id = t.id
-left join ark_kohde k2 on k2.id = akt.ark_kohde_id 
+left join (
+	select kt.ark_tutkimus_id, string_agg(ko.nimi, ', ' order by kt.id) as kohde_nimi
+	from ark_kohde_tutkimus kt
+	join ark_kohde ko on ko.id = kt.ark_kohde_id and ko.poistettu is null
+	group by kt.ark_tutkimus_id
+) kohteet on (kohteet.ark_tutkimus_id = t.id)
 left join ( 
     select count(k2.id) as lkm, k2.ark_tutkimus_id
     from ark_kuva k2
