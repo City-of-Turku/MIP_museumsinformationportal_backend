@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Ark;
 use App\Ark\ArkKuva;
 use App\Kayttaja;
 use App\Utils;
-use App\Ark\Kohde;
 use App\Ark\KohdeTutkimus;
 use App\Ark\Loyto;
 use App\Ark\Nayte;
@@ -332,17 +331,6 @@ class TutkimusController extends Controller
         }
 
             try {
-                // Hae välitaulusta mahdollinen kohteen id
-                $kohdeTutkimus = KohdeTutkimus::select('ark_kohde_tutkimus.*')->where('ark_tutkimus_id', '=', $id)->first();
-
-                // Hae kohde
-                if( !empty($kohdeTutkimus) ){
-                    $kohde = Kohde::getSingle($kohdeTutkimus->ark_kohde_id)->with(array (
-                        'kunnatkylat.kunta',
-                        'kunnatkylat.kyla',
-                        'kiinteistotrakennukset'))->first();
-                }
-
                 // Hae tutkimus
                 $tutkimus = Tutkimus::getSingle($id)->with( array(
                     'tutkimuslaji',
@@ -362,6 +350,9 @@ class TutkimusController extends Controller
                     'kunnatkylat.kunta',
                     'kunnatkylat.kyla',
                     'tarkastus.tarkastaja',
+                    'kohteet.kunnatkylat.kunta',
+                    'kohteet.kunnatkylat.kyla',
+                    'kohteet.kiinteistotrakennukset',
                     'inventointiKohteet.sijainnit',
                     'inventointiKohteet.laji',
                     'inventointiKohteet.tyypit.tyyppi',
@@ -375,6 +366,11 @@ class TutkimusController extends Controller
                 } else {
                     // Palautetaan vain voimassa oleva tunnistekuva
                     $tutkimus->tunnistekuva_kuva_id = ArkKuva::tunnistekuvaId(14, $tutkimus->id);
+
+                    // Sama kohde voi olla välitaulussa useaan kertaan
+                    $kohteet = $tutkimus->kohteet->unique('id')->values()->makeHidden('pivot');
+                    $tutkimus->setRelation('kohteet', $kohteet);
+                    $kohde = $kohteet->first();
                 }
 
                 // Katselijalle käyttäjistä vain nimet, ei tarkastuksen muistiinpanoja.
@@ -392,8 +388,8 @@ class TutkimusController extends Controller
                             $kayttaja->setVisible(Kayttaja::NIMITIEDOT);
                         }
                     }
-                    if(!empty($kohde)) {
-                        unset($kohde->tarkastus_muistiinpano);
+                    foreach ($tutkimus->kohteet as $linkitettyKohde) {
+                        unset($linkitettyKohde->tarkastus_muistiinpano);
                     }
                     foreach ($tutkimus->inventointiKohteet as $invKohde) {
                         unset($invKohde->tarkastus_muistiinpano);
@@ -512,7 +508,8 @@ class TutkimusController extends Controller
             'tutkimuslaji.id'	    => 'required|numeric',
             'nimi'					=> 'required|string',
             'postinumero'		    => 'numeric',
-            'rahoittaja'		    => 'nullable|string|max:1000'
+            'rahoittaja'		    => 'nullable|string|max:1000',
+            'kohteet'				=> 'array'
         ]);
 
         if ($validator->fails()) {
@@ -546,22 +543,21 @@ class TutkimusController extends Controller
                 $tutkimus->save();
 
                 /*
-                 * Kohteeseen ollaan liittämässä tutkimusta, jos kohde_id tai itse kohde löytyy.
+                 * Kohteeseen ollaan liittämässä tutkimusta, jos kohteet, kohde_id tai itse kohde löytyy.
                  * Lisätään välitauluun id tiedot
                  */
-                $kohde_id = null;
+                $kohde_idt = [];
 
-                if($request->input('properties.kohde_id')){
-                    $kohde_id = $request->input('properties.kohde_id');
+                if($request->has('properties.kohteet')){
+                    $kohde_idt = array_column($request->input('properties.kohteet'), 'id');
+                }elseif($request->input('properties.kohde_id')){
+                    $kohde_idt = [$request->input('properties.kohde_id')];
                 }elseif($request->input('properties.kohde.properties.id')){
-                    $kohde_id = $request->input('properties.kohde.properties.id');
+                    $kohde_idt = [$request->input('properties.kohde.properties.id')];
                 }
 
-                if(!is_null($kohde_id)){
+                KohdeTutkimus::paivita_kohde_tutkimus($tutkimus->id, $kohde_idt);
 
-                    $kohdeTutkimus = new KohdeTutkimus(['ark_kohde_id' => $kohde_id, 'ark_tutkimus_id' => $tutkimus->id]);
-                    $kohdeTutkimus->save();
-                }
                 // Kiinteistöjen tiedot mm. osoitteet
                 TutkimusKiinteistoRakennus::paivita_tutkimus_kiinteistorakennustiedot($tutkimus->id, $request->input('properties.kiinteistotrakennukset'));
                 TutkimusKuntaKyla::paivita_tutkimus_kunnatkylat($tutkimus->id, $request->input('properties.kunnatkylat'));
@@ -624,7 +620,8 @@ class TutkimusController extends Controller
             'tutkimuslaji.id'	    => 'required|numeric',
             'nimi'					=> 'required|string',
             'postinumero'		    => 'numeric',
-            'rahoittaja'		    => 'nullable|string|max:1000'
+            'rahoittaja'		    => 'nullable|string|max:1000',
+            'kohteet'				=> 'array'
         ]);
 
         if ($validator->fails()) {
@@ -672,14 +669,16 @@ class TutkimusController extends Controller
                          * Tutkimuksen kohteen linkitys
                          * Lisätään/poistetaan välitaulun id tiedot
                          */
-                        $kohde_id = null;
-                        if($request->input('properties.kohde.id')){
-                            $kohde_id = $request->input('properties.kohde.id');
+                        $kohde_idt = [];
+                        if($request->has('properties.kohteet')){
+                            $kohde_idt = array_column($request->input('properties.kohteet'), 'id');
+                        }elseif($request->input('properties.kohde.id')){
+                            $kohde_idt = [$request->input('properties.kohde.id')];
                         }elseif($request->input('properties.kohde.properties.id')){
-                            $kohde_id = $request->input('properties.kohde.properties.id');
+                            $kohde_idt = [$request->input('properties.kohde.properties.id')];
                         }
 
-                        KohdeTutkimus::paivita_kohde_tutkimus($tutkimus->id, $kohde_id);
+                        KohdeTutkimus::paivita_kohde_tutkimus($tutkimus->id, $kohde_idt);
 
                         $author_field = Tutkimus::UPDATED_BY;
                         $tutkimus->$author_field = Auth::user()->id;

@@ -28,20 +28,20 @@ trait TutkimusFixtures
         return $paanumero;
     }
 
-    private function createTutkimus(Kayttaja $user): array
+    private function createTutkimus(Kayttaja $user, array $properties = []): array
     {
         $tutkimus = [
             'nimi' => 'Testitutkimus ' . Str::random(10),
             'digikuva_paanumero' => $this->unusedDigikuvaPaanumero(),
         ];
 
-        $tutkimus['id'] = $this->postJson('/api/tutkimus', ['properties' => [
+        $tutkimus['id'] = $this->postJson('/api/tutkimus', ['properties' => array_merge([
             'nimi' => $tutkimus['nimi'],
             'tutkimuslaji' => ['id' => $this->lookup('ark_tutkimuslaji', 'nimi_fi', 'Kaivaus')],
             'digikuva_paanumero' => $tutkimus['digikuva_paanumero'],
             'valmis' => false,
             'julkinen' => false,
-        ]], $this->authHeaders($user))
+        ], $properties)], $this->authHeaders($user))
             ->assertOk()
             ->json('data.properties.id');
 

@@ -11,7 +11,6 @@ use Exception;
 use App\Ark\Loyto;
 use App\Ark\ArkKuva;
 use App\Ark\Kohde;
-use App\Ark\KohdeTutkimus;
 
 /**
  * Integraatio Museoviraston muinaisjäännösrekisterin rajapintapalveluun.
@@ -1147,16 +1146,16 @@ class FinnaService
 
 	private static function getKohde($tutkimusId)
 	{
-		// Hae välitaulusta mahdollinen kohteen id
-		$kohdeTutkimus = KohdeTutkimus::select('ark_kohde_tutkimus.*')->where('ark_tutkimus_id', '=', $tutkimusId)->first();
-		if (!empty($kohdeTutkimus)) {
-			$kohde = Kohde::getSingle($kohdeTutkimus->ark_kohde_id)->with(array(
+		// Ensimmäinen poistamaton kohde linkitysjärjestyksessä
+		$kohde = Kohde::select('ark_kohde.*')
+			->join('ark_kohde_tutkimus', 'ark_kohde_tutkimus.ark_kohde_id', '=', 'ark_kohde.id')
+			->where('ark_kohde_tutkimus.ark_tutkimus_id', '=', $tutkimusId)
+			->orderBy('ark_kohde_tutkimus.id')
+			->with(array(
 				'kunnatkylat.kunta',
 				'kunnatkylat.kyla'
-			))->first()->toArray();
-			return $kohde;
-		}
+			))->first();
 
-		return null;
+		return $kohde ? $kohde->toArray() : null;
 	}
 }
