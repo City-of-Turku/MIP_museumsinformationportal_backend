@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use App\Library\String\MipJson;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Lang;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 class MipGis {
 
@@ -25,7 +26,7 @@ class MipGis {
 	 * The difference is so small that we will ignore it
 	 */
 	public static function getPointGeometryValue($latlon) {
-		$result = DB::selectOne("SELECT ST_transform(ST_PointFromText('POINT(".$latlon.")', ".Config::get('app.json_srid')."), ".Config::get('app.db_srid').") AS value ");
+		$result = DB::selectOne("SELECT ST_transform(ST_PointFromText(?, ".Config::get('app.json_srid')."), ".Config::get('app.db_srid').") AS value ", ["POINT(".$latlon.")"]);
 
 		// TODO: remove transform (EPSG:3067 -> EPSG:4326)
 		// TODO: test if it works...
@@ -40,7 +41,7 @@ class MipGis {
 	 * Example input: GEOMETRYCOLLECTION(POINT(239734.77360804 6710970.1761898),POINT(239858.75148871 6711042.8300602))
 	 */
 	public static function getGeometryFromText($text) {
-	    $result = DB::selectOne("SELECT ST_GeomFromText('$text', 3067) as value;");
+	    $result = DB::selectOne("SELECT ST_GeomFromText(?, 3067) as value;", [(string) $text]);
 	    return $result->value;
 	}
 
@@ -51,7 +52,7 @@ class MipGis {
 	 */
 	public static function haeEpsg3067Sijainti($lon, $lat) {
 
-	    $geom = DB::selectOne('SELECT ST_SetSRID(ST_Point(' .$lon .',' .$lat .'), 3067) as sijainti');
+	    $geom = DB::selectOne('SELECT ST_SetSRID(ST_Point(?, ?), 3067) as sijainti', [$lon, $lat]);
 
 	    return $geom->sijainti;
 	}
@@ -64,7 +65,7 @@ class MipGis {
 
 	    //$result = DB::selectOne('SELECT ST_PolygonFromText(' .POLYGON((' .$points .')).', 3067) as sijaintiAlue');
 	    //$result = DB::selectOne("SELECT ST_PolygonFromText('POLYGON((".$points."))', ".Config::get('app.db_srid').") as sijaintiAlue ");
-	    $result = DB::selectOne("SELECT ST_PolygonFromText('POLYGON((".$points."))', ".Config::get('app.db_srid').") as json ");
+	    $result = DB::selectOne("SELECT ST_PolygonFromText(?, ".Config::get('app.db_srid').") as json ", ["POLYGON((".$points."))"]);
 	    return $result->json;
 	}
 
@@ -78,7 +79,7 @@ class MipGis {
 	 * @return String
 	 */
 	public static function getPointJsonValue($geometryValue) {
-		$result = DB::selectOne("SELECT ST_AsGeoJson(ST_transform('".$geometryValue."'::geometry, ".Config::get('app.json_srid').")) as json ");
+		$result = DB::selectOne("SELECT ST_AsGeoJson(ST_transform(?::geometry, ".Config::get('app.json_srid').")) as json ", [(string) $geometryValue]);
 		// TODO: remove transform (EPSG:3067 -> EPSG:4326)
 		// TODO: test if it works...
 		//$result = DB::selectOne("SELECT ST_AsGeoJson('".$geometryValue."'::geometry) as json ");
@@ -94,7 +95,7 @@ class MipGis {
 	 * @since 1.0
 	 */
 	public static function getAreaGeometryValue($points) {
-		$result = DB::selectOne("SELECT ST_transform(ST_PolygonFromText('POLYGON((".$points."))', ".Config::get('app.json_srid')."), ".Config::get('app.db_srid').") as json ");
+		$result = DB::selectOne("SELECT ST_transform(ST_PolygonFromText(?, ".Config::get('app.json_srid')."), ".Config::get('app.db_srid').") as json ", ["POLYGON((".$points."))"]);
 
 		// TODO: remove transform (EPSG:3067 -> EPSG:4326)
 		// TODO: test if it works...
@@ -113,7 +114,7 @@ class MipGis {
 	 * @return String returns json string
 	 */
 	public static function getAreaJsonValue($geometryValue) {
-		$result = DB::selectOne("SELECT ST_AsGeoJson(ST_transform('".$geometryValue."'::geometry, ".Config::get('app.json_srid').")) as json ");
+		$result = DB::selectOne("SELECT ST_AsGeoJson(ST_transform(?::geometry, ".Config::get('app.json_srid').")) as json ", [(string) $geometryValue]);
 
 		// TODO: remove transform (EPSG:3067 -> EPSG:4326)
 		// TODO: test if it works...
@@ -152,6 +153,8 @@ class MipGis {
 	 * @since 1.0
 	 */
 	public static function getGeometryFieldBoundingBoxQueryWhereString($fieldName, $bbox) {
+		self::requireCoordinatePairs($bbox);
+
 		/*
 		 * RE-Format the given bounding box format.
 		 * We read the "bounding box" from user in format: lon lat,lon lat
@@ -181,6 +184,8 @@ class MipGis {
 	 * 	but Alue & Arvoalue have two columns (point & polygon geometry).	 *
 	 */
 	public static function getGeometryFieldPolygonQueryWhereString($polygon, $fieldName1, $fieldName2 = null) {
+		self::requireCoordinatePairs($polygon);
+
 		if($fieldName2 != null)  {
 			//Point OR polygon geometry present, check either one.
 			//Contains and overlaps both need to be present as
@@ -216,6 +221,8 @@ class MipGis {
 	 * @since 1.0
 	 */
 	public static function getGeometryFieldBoundingBoxQueryWhereStringFromAreaAndPoint($areaField, $pointField, $bbox) {
+		self::requireCoordinatePairs($bbox);
+
 		/*
 		 * RE-Format the given bounding box format.
 		 * We read the "bounding box" from user in format: lon lat,lon lat
@@ -282,6 +289,24 @@ class MipGis {
 		//return $areaField." <-> ST_GeomFromText('POINT(".self::calculateBboxCenter($bbox).")', ".Config::get('app.json_srid').") ASC, ".
 		//		$pointField." <-> ST_GeomFromText('POINT(".self::calculateBboxCenter($bbox).")', ".Config::get('app.json_srid').") ASC ";
 
+	}
+
+	/**
+	 * Throws unless the value is "number number" pairs separated by commas
+	 *
+	 * @param $coordinates
+	 */
+	private static function requireCoordinatePairs($coordinates) {
+		if (!is_string($coordinates)) {
+			throw new BadRequestHttpException('Invalid coordinates');
+		}
+
+		$number = '[+-]?\d+(\.\d+)?([eE][+-]?\d+)?';
+		foreach (explode(",", $coordinates) as $pair) {
+			if (!preg_match("/^\s*$number\s+$number\s*$/D", $pair)) {
+				throw new BadRequestHttpException('Invalid coordinates');
+			}
+		}
 	}
 
 	/**
@@ -396,12 +421,12 @@ class MipGis {
 	}
 	public static function convertTextToGeom($geomType, $geomAsText) {
 		if($geomType == 'Point') {
-			$statement = "select ST_GeomFromText('".$geomType ."(".$geomAsText.")', 3067)";
-			$geom = DB::select($statement);
+			$statement = "select ST_GeomFromText(?, 3067)";
+			$geom = DB::select($statement, [$geomType ."(".$geomAsText.")"]);
 			return $geom[0]->st_geomfromtext;
 		} else if($geomType == 'Polygon') {
-			$statement = "select ST_GeomFromText('".$geomType ."(".$geomAsText.")', 3067)";
-			$geom = DB::select($statement);
+			$statement = "select ST_GeomFromText(?, 3067)";
+			$geom = DB::select($statement, [$geomType ."(".$geomAsText.")"]);
 			return $geom[0]->st_geomfromtext; //TODO Not tested yet.
 		}
 
@@ -415,8 +440,8 @@ class MipGis {
 	 * @param $coords , Esim: POLYGON((6707025.3649801 241193.1276022, 6707015.8532057 241204.8661964, 6707025.3649801 241193.1276022))
 	 */
 	public static function transformSSRID($from, $to, $coords) {
-		$statement = "select ST_AsText(ST_Transform(ST_GeomFromText('".$coords."', ".$from."), ".$to.")) as coords";
-		$result = DB::select($statement);
+		$statement = "select ST_AsText(ST_Transform(ST_GeomFromText(?, ".(int) $from."), ".(int) $to.")) as coords";
+		$result = DB::select($statement, [(string) $coords]);
 		return $result[0]->coords;
 	}
 
@@ -425,8 +450,8 @@ class MipGis {
 	 * @param $coords , Esim: 6707025.3649801 241193.1276022
 	 */
 	public static function flipCoords($coords) {
-		$statement = "select ST_AsText(ST_FlipCoordinates(ST_GeomFromText('".$coords."'))) as coords";
-		$result = DB::select($statement);
+		$statement = "select ST_AsText(ST_FlipCoordinates(ST_GeomFromText(?))) as coords";
+		$result = DB::select($statement, [(string) $coords]);
 		return $result[0]->coords;
 	}
 
@@ -436,8 +461,8 @@ class MipGis {
 	 * @return
 	 */
 	public static function asGeoJson($wkt) {
-		$statement = "select ST_AsGeoJSON('".$wkt."') as coords";
-		$result = DB::select($statement);
+		$statement = "select ST_AsGeoJSON(?) as coords";
+		$result = DB::select($statement, [(string) $wkt]);
 		return $result[0]->coords;
 	}
 }

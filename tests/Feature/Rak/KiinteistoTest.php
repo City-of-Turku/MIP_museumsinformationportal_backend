@@ -67,4 +67,42 @@ class KiinteistoTest extends TestCase
         $response->assertStatus(400);
         $this->assertFalse(DB::table('kiinteisto')->where('kiinteistotunnus', $body['kiinteistotunnus'])->exists());
     }
+
+    private function searchIds(array $params, array $headers): array
+    {
+        $features = $this->getJson('/api/kiinteisto?' . http_build_query($params), $headers)
+            ->assertOk()
+            ->json('data.features');
+
+        return array_column(array_column($features, 'properties'), 'id');
+    }
+
+    public function test_map_search_finds_kiinteisto_only_inside_the_area(): void
+    {
+        $user = $this->makeUser('pääkäyttäjä', 'pääkäyttäjä');
+        $headers = $this->authHeaders($user);
+        $id = $this->createKiinteisto($user);
+        $tunnus = ['kiinteistotunnus' => $this->kiinteistoRow($id)['kiinteistotunnus']];
+
+        $this->assertSame([$id], $this->searchIds($tunnus + ['aluerajaus' => '22.26 60.45,22.27 60.455'], $headers));
+        $this->assertSame([], $this->searchIds($tunnus + ['aluerajaus' => '23.26 61.45,23.27 61.455'], $headers));
+
+        $around = '22.26 60.45,22.27 60.45,22.27 60.455,22.26 60.455,22.26 60.45';
+        $elsewhere = '23.26 61.45,23.27 61.45,23.27 61.455,23.26 61.455,23.26 61.45';
+        $this->assertSame([$id], $this->searchIds($tunnus + ['polygonrajaus' => $around], $headers));
+        $this->assertSame([], $this->searchIds($tunnus + ['polygonrajaus' => $elsewhere], $headers));
+    }
+
+    public function test_sql_in_polygonrajaus_is_refused(): void
+    {
+        $headers = $this->authHeaders($this->makeUser('pääkäyttäjä', 'pääkäyttäjä'));
+        $json = config('app.json_srid');
+        $db = config('app.db_srid');
+        $polygon = "0 0,1 0,1 1,0 0))', $json), $db), kiinteiston_sijainti) OR true"
+            . " OR ST_Contains(ST_Transform(ST_GeomFromText('POLYGON((0 0,1 0,1 1,0 0";
+
+        $response = $this->getJson('/api/kiinteisto?' . http_build_query(['polygonrajaus' => $polygon]), $headers);
+
+        $this->assertNotSame(200, $response->status());
+    }
 }
