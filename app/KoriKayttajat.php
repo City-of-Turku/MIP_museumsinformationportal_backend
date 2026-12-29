@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Lang;
 
 class KoriKayttajat extends Model
 {
+    private const KAYTTAJA_KENTAT = ['k.id', 'k.etunimi', 'k.sukunimi', 'k.sahkoposti', 'k.organisaatio'];
+
     protected $table = "kori_kayttajat";
 
     protected $fillable = array(
@@ -50,7 +52,7 @@ class KoriKayttajat extends Model
         }
 
         $query = DB::table('kayttaja AS k')
-        ->select('k.*')
+        ->select(self::KAYTTAJA_KENTAT)
         ->leftJoin('kori_kayttajat AS kk' , function($join) {
             $join->whereIn(DB::raw('k.id::text'), function($subquery){
                 $subquery->select(DB::raw('jsonb_array_elements_text(kk.kayttaja_id_lista)'))
@@ -64,7 +66,7 @@ class KoriKayttajat extends Model
 
     public static function getKayttajat($kayttajalista){
         $query = DB::table('kayttaja AS k')
-        ->select('k.*')
+        ->select(self::KAYTTAJA_KENTAT)
         ->whereIn('k.id', json_decode($kayttajalista));
 
         return $query->get();
