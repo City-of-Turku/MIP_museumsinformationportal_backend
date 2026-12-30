@@ -52,9 +52,9 @@ class TutkimusKohteetTest extends TestCase
         $a = $this->createKohde($user, ['nimi' => 'Testikohde A']);
         $b = $this->createKohde($user, ['nimi' => 'Testikohde B']);
 
-        // Link order differs from kohde id order; duplicates and items without id are ignored.
+        // Link order differs from kohde id order; duplicates are ignored.
         $id = $this->createTutkimus($user, ['kohteet' => [
-            ['id' => $b], ['id' => $a], ['id' => $b], ['nimi' => 'Ei id:tä'],
+            ['id' => $b], ['id' => $a], ['id' => $b],
         ]])['id'];
 
         $this->assertCount(2, $this->links($id));

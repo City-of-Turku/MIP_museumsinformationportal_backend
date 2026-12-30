@@ -509,7 +509,8 @@ class TutkimusController extends Controller
             'nimi'					=> 'required|string',
             'postinumero'		    => 'numeric',
             'rahoittaja'		    => 'nullable|string|max:1000',
-            'kohteet'				=> 'array'
+            'kohteet'				=> 'array',
+            'kohteet.*.id'			=> 'required|integer'
         ]);
 
         if ($validator->fails()) {
@@ -621,7 +622,8 @@ class TutkimusController extends Controller
             'nimi'					=> 'required|string',
             'postinumero'		    => 'numeric',
             'rahoittaja'		    => 'nullable|string|max:1000',
-            'kohteet'				=> 'array'
+            'kohteet'				=> 'array',
+            'kohteet.*.id'			=> 'required|integer'
         ]);
 
         if ($validator->fails()) {
