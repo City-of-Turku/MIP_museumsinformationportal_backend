@@ -29,7 +29,7 @@ Route::post("/kayttaja/{kayttajatunnus}/salasana_unohtunut/",	"KayttajaControlle
 /*
  * Map routes
  */
-Route::get("/kartta/getfeatureinfo/", 	"KarttaController@featureInfoProxy");
+Route::get("/kartta/getfeatureinfo/", 	"KarttaController@featureInfoProxy")->middleware('auth.jwt');
 Route::get("/kartta/{taso}", 			"KarttaController@proxy");
 
 
