@@ -25,6 +25,7 @@ class NayteTapahtuma extends Model
 
     // Vakiot bäkkärissä käytettäville tapahtuma-koodeille
     const LUETTELOITU = 4;
+    const SIJAINTI_MUUTETTU = 10; // 26841, migraatio 2026_12_21_100200
 
     /**
      * fillable elements

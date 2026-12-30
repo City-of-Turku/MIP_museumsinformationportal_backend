@@ -166,7 +166,7 @@ class TutkimusalueController extends Controller
                 }
 
                 // Muistiinpanoja ei näytetä katselijalle
-                if(Auth::user()->ark_rooli != 'tutkija' && Auth::user()->ark_rooli != 'pääkäyttäjä') {
+                if(Auth::user()->ark_rooli != 'tutkija' && Auth::user()->ark_rooli != 'pääkäyttäjä' && Auth::user()->ark_rooli != 'museomestari') {
                     unset($properties['muistiinpanot']);
                 }
 

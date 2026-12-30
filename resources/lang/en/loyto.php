@@ -14,5 +14,7 @@ return [
     'list_number_changed'   => 'List number succesfully changed',
     'list_number_failed'    => 'List number change failed',
     'list_number_failed_no_tkm' => 'List number change failed - Collection must be TKM',
-    'no_modify_permission'  => 'No modify permission to discovery'
+    'no_modify_permission'  => 'No modify permission to discovery',
+    'location_change_success' => 'Discovery location change successful.',
+    'location_change_failed'  => 'Discovery location change failed.'
 ];

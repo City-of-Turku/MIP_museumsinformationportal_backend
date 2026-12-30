@@ -141,6 +141,13 @@ class KoriController extends Controller
     public function store(Request $request) {
 
         /*
+         * Käyttöoikeustarkistus: museomestari ei luo arkeologian koreja (26841)
+         */
+        if(self::isMuseomestariArchaeologyCart($request->input('kori.properties.mip_alue'))) {
+            return self::permissionDeniedResponse();
+        }
+
+        /*
          * Validointi
          */
         $validator = Validator::make($request->kori['properties'], [
@@ -223,6 +230,14 @@ class KoriController extends Controller
      * Korin päivitys
      */
     public function update(Request $request, $id) {
+        /*
+         * Käyttöoikeustarkistus: museomestari ei muokkaa eikä poista arkeologian koreja (26841)
+         */
+        $tarkistettavaKori = Kori::find($id);
+        if($tarkistettavaKori && self::isMuseomestariArchaeologyCart($tarkistettavaKori->mip_alue)) {
+            return self::permissionDeniedResponse();
+        }
+
         /*
          * Validointi
          */
@@ -337,6 +352,14 @@ class KoriController extends Controller
      */
     public function destroy($id) {
 
+        /*
+         * Käyttöoikeustarkistus: museomestari ei muokkaa eikä poista arkeologian koreja (26841)
+         */
+        $tarkistettavaKori = Kori::find($id);
+        if($tarkistettavaKori && self::isMuseomestariArchaeologyCart($tarkistettavaKori->mip_alue)) {
+            return self::permissionDeniedResponse();
+        }
+
         try {
 
             DB::beginTransaction();
@@ -363,6 +386,22 @@ class KoriController extends Controller
             MipJson::setResponseStatus(Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
+        return MipJson::getJson();
+    }
+
+    /**
+     * Museomestari muuttaa arkeologian koreista vain löytöjen ja näytteiden sijaintia
+     * (LoytoController/NayteController::sijaintimuutos). Koreja hän ei luo, muokkaa eikä poista.
+     * Rakennusinventoinnin koreihin rajaus ei vaikuta.
+     */
+    private static function isMuseomestariArchaeologyCart($mipAlue) {
+        return Auth::user()->ark_rooli == 'museomestari' && $mipAlue == 'ARK';
+    }
+
+    private static function permissionDeniedResponse() {
+        MipJson::setGeoJsonFeature();
+        MipJson::setResponseStatus(Response::HTTP_FORBIDDEN);
+        MipJson::addMessage(Lang::get('validation.custom.permission_denied'));
         return MipJson::getJson();
     }
 
