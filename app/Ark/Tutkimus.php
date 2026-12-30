@@ -274,6 +274,12 @@ class Tutkimus extends Model
         return $this->hasOne('App\Ark\Tutkimusraportti', 'ark_tutkimus_id');
     }
 
+    // Linkitetyt kohteet linkitysjärjestyksessä
+    public function kohteet() {
+        return $this->belongsToMany('App\Ark\Kohde', 'ark_kohde_tutkimus', 'ark_tutkimus_id', 'ark_kohde_id')
+            ->orderBy('ark_kohde_tutkimus.id');
+    }
+
     // Toimiikohan ihan???
     public function kohde() {
         return $this->hasOne('App\Ark\Kohde', 'id');

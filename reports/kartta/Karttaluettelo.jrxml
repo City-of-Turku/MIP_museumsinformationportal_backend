@@ -6,14 +6,18 @@
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="qa"/>
 	<parameter name="tutkimusId" class="java.lang.Long"/>
 	<queryString language="SQL">
-		<![CDATA[select k.karttanumero, kt.tyyppi, kt.numero, k.kuvaus, akk.koko, am.mittakaava, t.nimi as tutkimus_nimi, k2.nimi as kohde_nimi
+		<![CDATA[select k.karttanumero, kt.tyyppi, kt.numero, k.kuvaus, akk.koko, am.mittakaava, t.nimi as tutkimus_nimi, kohteet.kohde_nimi
 from ark_kartta k 
 left join ark_karttatyyppi kt on kt.id = k.tyyppi 
 left join ark_tutkimus t on t.id = k.ark_tutkimus_id
 left join ark_mittakaava am on am.id  = k.mittakaava 
 left join ark_karttakoko  akk on akk.id = k.koko
-left join ark_kohde_tutkimus akt on akt.ark_tutkimus_id = k.ark_tutkimus_id
-left join ark_kohde k2 on k2.id = akt.ark_kohde_id 
+left join (
+	select kt.ark_tutkimus_id, string_agg(ko.nimi, ', ' order by kt.id) as kohde_nimi
+	from ark_kohde_tutkimus kt
+	join ark_kohde ko on ko.id = kt.ark_kohde_id and ko.poistettu is null
+	group by kt.ark_tutkimus_id
+) kohteet on (kohteet.ark_tutkimus_id = k.ark_tutkimus_id)
 where k.ark_tutkimus_id = $P{tutkimusId}
 and k.poistettu is null
 and k.karttanumero is not null
@@ -41,10 +45,10 @@ order by kt.numero, k.karttanumero]]>
 					<textElement>
 						<font size="14"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$F{kohde_nimi} +"; " + $F{tutkimus_nimi}]]></textFieldExpression>
+					<textFieldExpression><![CDATA[$F{kohde_nimi} != null ? $F{kohde_nimi} + "; " + $F{tutkimus_nimi} : $F{tutkimus_nimi}]]></textFieldExpression>
 				</textField>
 				<textField isStretchWithOverflow="true" isBlankWhenNull="true">
-					<reportElement mode="Opaque" x="0" y="20" width="555" height="20" backcolor="#CCCCCC" uuid="c6f3141b-05ad-431b-abaa-3bda6dccc8bc"/>
+					<reportElement positionType="Float" mode="Opaque" x="0" y="20" width="555" height="20" backcolor="#CCCCCC" uuid="c6f3141b-05ad-431b-abaa-3bda6dccc8bc"/>
 					<textElement>
 						<font size="14"/>
 					</textElement>

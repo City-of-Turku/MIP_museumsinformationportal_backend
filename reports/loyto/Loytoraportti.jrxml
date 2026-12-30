@@ -13,7 +13,7 @@
 		<![CDATA[select 
 ark_tutkimus.id as tutkimusid, 
 ark_tutkimus.nimi as tutkimus_nimi, 
-ark_kohde.nimi as kohde_nimi,
+kohteet.kohde_nimi,
 ark_tutkimus.loyto_paanumero,
 ark_loyto.id as loytoid, 
 ark_loyto_materiaalikoodi.koodi as materiaali_koodi,
@@ -64,14 +64,20 @@ left join ( select ark_loyto_tyyppi_tarkenteet.ark_loyto_id, string_agg(distinct
 ) loyto_tyypit on (loyto_tyypit.ark_loyto_id = ark_loyto.id)
 left join ark_loyto_materiaali on ark_loyto_materiaali.id = ark_loyto.ark_loyto_ensisijainen_materiaali_id
 left join ark_kokoelmalaji on ark_kokoelmalaji.id = ark_tutkimus.ark_loyto_kokoelmalaji_id
-left join ark_kohde_tutkimus on ark_tutkimus.id = ark_kohde_tutkimus.ark_tutkimus_id
-left join ark_kohde on ark_kohde_tutkimus.ark_kohde_id = ark_kohde.id
-left join (select ark_kohde_kuntakyla.ark_kohde_id, string_agg(distinct kunta.nimi, ', ') as kunta_nimet
-	from ark_kohde_kuntakyla 
-	left join ark_kohde on ark_kohde.id = ark_kohde_kuntakyla.ark_kohde_id
-	left join kunta on kunta.id = ark_kohde_kuntakyla.kunta_id
-	group by ark_kohde_kuntakyla.ark_kohde_id
-) kohde_kunnat on (kohde_kunnat.ark_kohde_id = ark_kohde.id)
+left join (
+	select kt.ark_tutkimus_id, string_agg(ko.nimi, ', ' order by kt.id) as kohde_nimi
+	from ark_kohde_tutkimus kt
+	join ark_kohde ko on ko.id = kt.ark_kohde_id and ko.poistettu is null
+	group by kt.ark_tutkimus_id
+) kohteet on (kohteet.ark_tutkimus_id = ark_tutkimus.id)
+left join (
+	select kt.ark_tutkimus_id, string_agg(distinct ku.nimi, ', ') as kunta_nimet
+	from ark_kohde_tutkimus kt
+	join ark_kohde ko on ko.id = kt.ark_kohde_id and ko.poistettu is null
+	join ark_kohde_kuntakyla kk on kk.ark_kohde_id = ko.id
+	left join kunta ku on ku.id = kk.kunta_id
+	group by kt.ark_tutkimus_id
+) kohde_kunnat on (kohde_kunnat.ark_tutkimus_id = ark_tutkimus.id)
 left join ark_loyto_tila on ark_loyto.loydon_tila_id = ark_loyto_tila.id
 where ark_tutkimus.id = $P{tutkimusId}
 and ark_tutkimus.poistettu is null

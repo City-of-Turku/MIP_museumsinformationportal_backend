@@ -14,18 +14,26 @@ class KohdeTutkimus extends Model
     protected $fillable = array('ark_kohde_id', 'ark_tutkimus_id');
     public $timestamps = false;
 
-    public static function paivita_kohde_tutkimus($ark_tutkimus_id, $kohde_id) {
+    /**
+     * Synkronoi tutkimuksen kohdelinkit: vain poistuneet poistetaan ja uudet lisätään.
+     */
+    public static function paivita_kohde_tutkimus($ark_tutkimus_id, array $kohde_idt) {
 
-        // poistetaan vanha
-        DB::table('ark_kohde_tutkimus')->where('ark_tutkimus_id', $ark_tutkimus_id)->delete();
+        $idt = array_values(array_unique(array_map('intval', array_filter($kohde_idt))));
 
-            // Jos kohde annettu luodaan uusi rivi
-        if (!is_null($kohde_id)) {
-                $kohdeTutkimus = new KohdeTutkimus();
-                $kohdeTutkimus->ark_kohde_id = $kohde_id;
-                $kohdeTutkimus->ark_tutkimus_id = $ark_tutkimus_id;
-                $kohdeTutkimus->save();
-            }
+        DB::table('ark_kohde_tutkimus')
+            ->where('ark_tutkimus_id', $ark_tutkimus_id)
+            ->whereNotIn('ark_kohde_id', $idt)
+            ->delete();
+
+        $nykyiset = self::where('ark_tutkimus_id', $ark_tutkimus_id)->pluck('ark_kohde_id')->all();
+
+        foreach (array_diff($idt, $nykyiset) as $kohde_id) {
+            $kohdeTutkimus = new KohdeTutkimus();
+            $kohdeTutkimus->ark_kohde_id = $kohde_id;
+            $kohdeTutkimus->ark_tutkimus_id = $ark_tutkimus_id;
+            $kohdeTutkimus->save();
+        }
     }
 
     public function tutkimus() {
